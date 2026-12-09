@@ -60,8 +60,8 @@ namespace rocks.kfs.Microsoft365Utilities.Migrations
         {
             RockMigrationHelper.AddSecurityAuthForAttribute( attributeGuid, 0, Rock.Security.Authorization.VIEW, true, Rock.SystemGuid.Group.GROUP_ADMINISTRATORS, 0, allowViewGuid );
             RockMigrationHelper.AddSecurityAuthForAttribute( attributeGuid, 0, Rock.Security.Authorization.EDIT, true, Rock.SystemGuid.Group.GROUP_ADMINISTRATORS, 0, allowEditGuid );
-            RockMigrationHelper.AddSecurityAuthForAttribute( attributeGuid, 1, Rock.Security.Authorization.VIEW, false, null, ( int ) Rock.Model.SpecialRole.AllUsers, denyViewGuid );
-            RockMigrationHelper.AddSecurityAuthForAttribute( attributeGuid, 1, Rock.Security.Authorization.EDIT, false, null, ( int ) Rock.Model.SpecialRole.AllUsers, denyEditGuid );
+            RockMigrationHelper.AddSecurityAuthForAttribute( attributeGuid, 1, Rock.Security.Authorization.VIEW, false, null, 1 /* SpecialRole.AllUsers */, denyViewGuid );
+            RockMigrationHelper.AddSecurityAuthForAttribute( attributeGuid, 1, Rock.Security.Authorization.EDIT, false, null, 1 /* SpecialRole.AllUsers */, denyEditGuid );
         }
     }
 }
