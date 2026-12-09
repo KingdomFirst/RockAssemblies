@@ -1,5 +1,5 @@
 ﻿// <copyright>
-// Copyright 2023 by Kingdom First Solutions
+// Copyright 2026 by Kingdom First Solutions
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -99,11 +99,11 @@ namespace rocks.kfs.Microsoft365Utilities.Jobs
         Key = AttributeKey.WorkflowType )]
 
     [KeyValueListField( "Workflow Attributes",
-        description: "Used to match the email properties to the new workflow.",
+        description: "Used to match the email properties to the new workflow. All email values come from outside senders and are untrusted: the From address and name are not authenticated, and Body is HTML (unsafe markup such as scripts is removed). Use Text Body for a plain text version of the message.",
         required: true,
         keyPrompt: "Attribute Key",
         valuePrompt: "Email Property",
-        customValues: "DateReceived^Date Received,FromEmail^From Email,FromName^From Name,Subject^Subject,Body^Body",
+        customValues: "DateReceived^Date Received,FromEmail^From Email,FromName^From Name,Subject^Subject,Body^Body,TextBody^Text Body",
         displayValueFirst: true,
         order: 11,
         key: AttributeKey.WorkflowAttributes )]
@@ -191,8 +191,7 @@ namespace rocks.kfs.Microsoft365Utilities.Jobs
 
                             //Impersonate the mailbox we want to access.
                             service.ImpersonatedUserId = new ImpersonatedUserId( ConnectingIdType.SmtpAddress, impersonate );
-                            service.TraceEnabled = true;
-                            service.TraceFlags = TraceFlags.All;
+                            service.TraceEnabled = false;
                             service.Url = url;
 
                             var findItemPropertySet = new PropertySet( BasePropertySet.IdOnly );
@@ -240,158 +239,172 @@ namespace rocks.kfs.Microsoft365Utilities.Jobs
                                 var archiveItemIds = new List<ItemId>();
 
                                 var getMessagePropertySet = new PropertySet( BasePropertySet.FirstClassProperties );
+                                getMessagePropertySet.Add( ItemSchema.TextBody );
                                 //getMessagePropertySet.Add( ItemSchema.Attachments ); // for future
 
                                 foreach ( var item in findResults )
                                 {
-                                    var message = EmailMessage.Bind( service, item.Id, getMessagePropertySet );
-                                    message.Load();
-
-                                    var foreignKey = string.Empty;
-                                    var existingWorkflow = new Workflow();
-                                    var createWorkflow = true;
-
-                                    if ( onePer )
+                                    try
                                     {
-                                        var conversationId = message.ConversationId.UniqueId.ToString();
+                                        var message = EmailMessage.Bind( service, item.Id, getMessagePropertySet );
+                                        var fromName = ( message.From?.Name ).ToStringSafe();
+                                        var fromAddress = ( message.From?.Address ).ToStringSafe();
 
-                                        if ( conversationId.Length > 100 )
+                                        var foreignKey = string.Empty;
+                                        var existingWorkflow = new Workflow();
+                                        var createWorkflow = true;
+
+                                        if ( onePer )
                                         {
-                                            foreignKey = conversationId.Substring( conversationId.Length - 100, 100 );
-                                        }
-                                        else
-                                        {
-                                            foreignKey = conversationId;
-                                        }
+                                            var conversationId = message.ConversationId.UniqueId.ToString();
 
-                                        existingWorkflow = new WorkflowService( rockContext )
-                                            .Queryable()
-                                            .AsNoTracking()
-                                            .FirstOrDefault( w => w.ActivatedDateTime.HasValue && !w.CompletedDateTime.HasValue && w.ForeignKey.Equals( foreignKey, StringComparison.Ordinal ) );
-
-                                        createWorkflow = existingWorkflow == null;
-                                    }
-                                    else
-                                    {
-                                        var emailId = message.Id.UniqueId.ToString();
-
-                                        if ( emailId.Length > 100 )
-                                        {
-                                            foreignKey = emailId.Substring( emailId.Length - 100, 100 );
-                                        }
-                                        else
-                                        {
-                                            foreignKey = emailId;
-                                        }
-                                    }
-
-                                    if ( createWorkflow )
-                                    {
-                                        var workflow = Rock.Model.Workflow.Activate( workflowType, string.Format( "{0} <{1}> [{2}]", message.From.Name.ToStringSafe(), message.From.Address.ToStringSafe(), message.DateTimeReceived.ToShortDateTimeString() ) );
-                                        workflow.ForeignKey = foreignKey;
-
-                                        workflow.LoadAttributes( rockContext );
-
-                                        foreach ( var keyPair in attributeKeyMap )
-                                        {
-                                            var value = string.Empty;
-
-                                            switch ( keyPair.Value )
+                                            if ( conversationId.Length > 100 )
                                             {
-                                                case "DateReceived":
-                                                    value = message.DateTimeReceived.ToString( "o", CultureInfo.CreateSpecificCulture( "en-US" ) );
-                                                    break;
-                                                case "FromEmail":
-                                                    value = message.From.Address.ToStringSafe();
-                                                    break;
-                                                case "FromName":
-                                                    value = message.From.Name.ToStringSafe();
-                                                    break;
-                                                case "Subject":
-                                                    value = message.Subject.ToStringSafe();
-                                                    break;
-                                                case "Body":
-                                                    value = message.Body.Text;
-                                                    break;
-                                                default:
-                                                    break;
-                                            }
-
-                                            if ( workflow.Attributes.ContainsKey( keyPair.Key ) )
-                                            {
-                                                workflow.SetAttributeValue( keyPair.Key, value );
+                                                foreignKey = conversationId.Substring( conversationId.Length - 100, 100 );
                                             }
                                             else
                                             {
-                                                messages.Add( string.Format( "'{0}' is not an attribute key in the activated workflow: '{1}'", keyPair.Key, workflow.Name ) );
+                                                foreignKey = conversationId;
+                                            }
+
+                                            existingWorkflow = new WorkflowService( rockContext )
+                                                .Queryable()
+                                                .AsNoTracking()
+                                                .FirstOrDefault( w => w.WorkflowTypeId == workflowType.Id && w.ActivatedDateTime.HasValue && !w.CompletedDateTime.HasValue && w.ForeignKey.Equals( foreignKey, StringComparison.Ordinal ) );
+
+                                            createWorkflow = existingWorkflow == null;
+                                        }
+                                        else
+                                        {
+                                            var emailId = message.Id.UniqueId.ToString();
+
+                                            if ( emailId.Length > 100 )
+                                            {
+                                                foreignKey = emailId.Substring( emailId.Length - 100, 100 );
+                                            }
+                                            else
+                                            {
+                                                foreignKey = emailId;
                                             }
                                         }
 
-                                        List<string> workflowErrorMessages = new List<string>();
-                                        new Rock.Model.WorkflowService( rockContext ).Process( workflow, out workflowErrorMessages );
-                                        messages.AddRange( workflowErrorMessages );
-                                        workflowsStarted++;
-                                    }
-                                    else if ( existingWorkflow?.Id > 0 )
-                                    {
-                                        existingWorkflow.LoadAttributes();
-
-                                        foreach ( var keyPair in attributeKeyMap )
+                                        if ( createWorkflow )
                                         {
-                                            if ( keyPair.Value.Contains( "Body" ) )
-                                            {
-                                                var newValue = message.Body.Text;
+                                            var workflow = Rock.Model.Workflow.Activate( workflowType, string.Format( "{0} <{1}> [{2}]", fromName, fromAddress, message.DateTimeReceived.ToShortDateTimeString() ) );
+                                            workflow.ForeignKey = foreignKey;
 
-                                                if ( existingWorkflow.Attributes.ContainsKey( keyPair.Key ) )
+                                            workflow.LoadAttributes( rockContext );
+
+                                            foreach ( var keyPair in attributeKeyMap )
+                                            {
+                                                var value = string.Empty;
+
+                                                switch ( keyPair.Value )
                                                 {
-                                                    var existingValue = existingWorkflow.GetAttributeValue( keyPair.Key );
-                                                    var value = string.Format( "{0}{1}{2}", existingValue, Environment.NewLine, newValue );
-                                                    existingWorkflow.SetAttributeValue( keyPair.Key, value );
+                                                    case "DateReceived":
+                                                        value = message.DateTimeReceived.ToString( "o", CultureInfo.CreateSpecificCulture( "en-US" ) );
+                                                        break;
+                                                    case "FromEmail":
+                                                        value = fromAddress;
+                                                        break;
+                                                    case "FromName":
+                                                        value = fromName;
+                                                        break;
+                                                    case "Subject":
+                                                        value = message.Subject.ToStringSafe();
+                                                        break;
+                                                    case "Body":
+                                                        value = GetSafeBody( message );
+                                                        break;
+                                                    case "TextBody":
+                                                        value = GetTextBody( message );
+                                                        break;
+                                                    default:
+                                                        break;
+                                                }
+
+                                                if ( workflow.Attributes.ContainsKey( keyPair.Key ) )
+                                                {
+                                                    workflow.SetAttributeValue( keyPair.Key, value );
                                                 }
                                                 else
                                                 {
-                                                    messages.Add( string.Format( "'{0}' is not an attribute key in the activated workflow: '{1}'", keyPair.Key, existingWorkflow.Name ) );
+                                                    messages.Add( string.Format( "'{0}' is not an attribute key in the activated workflow: '{1}'", keyPair.Key, workflow.Name ) );
                                                 }
                                             }
+
+                                            List<string> workflowErrorMessages = new List<string>();
+                                            new Rock.Model.WorkflowService( rockContext ).Process( workflow, out workflowErrorMessages );
+                                            messages.AddRange( workflowErrorMessages );
+                                            workflowsStarted++;
+                                        }
+                                        else if ( existingWorkflow?.Id > 0 )
+                                        {
+                                            existingWorkflow.LoadAttributes();
+
+                                            foreach ( var keyPair in attributeKeyMap )
+                                            {
+                                                if ( keyPair.Value.Contains( "Body" ) )
+                                                {
+                                                    var newValue = keyPair.Value == "TextBody" ? GetTextBody( message ) : GetSafeBody( message );
+
+                                                    if ( existingWorkflow.Attributes.ContainsKey( keyPair.Key ) )
+                                                    {
+                                                        var existingValue = existingWorkflow.GetAttributeValue( keyPair.Key );
+                                                        var value = string.Format( "{0}{1}{2}", existingValue, Environment.NewLine, newValue );
+                                                        existingWorkflow.SetAttributeValue( keyPair.Key, value );
+                                                    }
+                                                    else
+                                                    {
+                                                        messages.Add( string.Format( "'{0}' is not an attribute key in the activated workflow: '{1}'", keyPair.Key, existingWorkflow.Name ) );
+                                                    }
+                                                }
+                                            }
+
+                                            existingWorkflow.SaveAttributeValues();
+
+                                            messages.Add( string.Format( "{0} workflow was appended.", existingWorkflow.Name ) );
                                         }
 
-                                        existingWorkflow.SaveAttributeValues();
+                                        if ( markWith.Contains( ( ( int ) MarkEmailBy.Read ) ) )
+                                        {
+                                            message.IsRead = true;
+                                        }
+                                        if ( markWith.Contains( ( ( int ) MarkEmailBy.RemoveFlag ) ) )
+                                        {
+                                            message.Flag = new Flag { FlagStatus = ItemFlagStatus.NotFlagged };
+                                        }
+                                        if ( markWith.Contains( ( ( int ) MarkEmailBy.AddFlag ) ) )
+                                        {
+                                            message.Flag = new Flag { FlagStatus = ItemFlagStatus.Flagged };
+                                        }
+                                        if ( markWith.Contains( ( ( int ) MarkEmailBy.MarkComplete ) ) && message.Flag != null )
+                                        {
+                                            var flag = message.Flag;
+                                            flag.CompleteDate = RockDateTime.Now;
+                                            flag.FlagStatus = ItemFlagStatus.Complete;
+                                            message.Flag = flag;
+                                        }
+                                        // Most users will receive error "Archive mailbox is not enabled for this user."
+                                        // This archive is actual mailbox archiving, not just move to archive folder.
+                                        // Unable to test feature, requires Exchange Online Plan 2 or Exchange Online Archiving license, add note to documentation or remove?
+                                        //if ( markWith.Contains( ( ( int ) MarkEmailBy.Archive ) ) )
+                                        //{
+                                        //    archiveItemIds.Add( message.Id );
+                                        //}
 
-                                        messages.Add( string.Format( "{0} workflow was appended.", existingWorkflow.Name ) );
-                                    }
+                                        message.Update( ConflictResolutionMode.AlwaysOverwrite, true );
 
-                                    if ( markWith.Contains( ( ( int ) MarkEmailBy.Read ) ) )
-                                    {
-                                        message.IsRead = true;
+                                        if ( markWith.Contains( ( ( int ) MarkEmailBy.Delete ) ) )
+                                        {
+                                            message.Delete( DeleteMode.MoveToDeletedItems );
+                                        }
                                     }
-                                    if ( markWith.Contains( ( ( int ) MarkEmailBy.RemoveFlag ) ) )
+                                    catch ( System.Exception ex )
                                     {
-                                        message.Flag = new Flag { FlagStatus = ItemFlagStatus.NotFlagged };
-                                    }
-                                    if ( markWith.Contains( ( ( int ) MarkEmailBy.AddFlag ) ) )
-                                    {
-                                        message.Flag = new Flag { FlagStatus = ItemFlagStatus.Flagged };
-                                    }
-                                    if ( markWith.Contains( ( ( int ) MarkEmailBy.MarkComplete ) ) && message.Flag != null )
-                                    {
-                                        var flag = message.Flag;
-                                        flag.CompleteDate = RockDateTime.Now;
-                                        flag.FlagStatus = ItemFlagStatus.Complete;
-                                        message.Flag = flag;
-                                    }
-                                    // Most users will receive error "Archive mailbox is not enabled for this user."
-                                    // This archive is actual mailbox archiving, not just move to archive folder.
-                                    // Unable to test feature, requires Exchange Online Plan 2 or Exchange Online Archiving license, add note to documentation or remove?
-                                    //if ( markWith.Contains( ( ( int ) MarkEmailBy.Archive ) ) )
-                                    //{
-                                    //    archiveItemIds.Add( message.Id );
-                                    //}
-
-                                    message.Update( ConflictResolutionMode.AlwaysOverwrite, true );
-
-                                    if ( markWith.Contains( ( ( int ) MarkEmailBy.Delete ) ) )
-                                    {
-                                        message.Delete( DeleteMode.MoveToDeletedItems );
+                                        // One bad item must not stop the remaining messages from being processed.
+                                        ExceptionLogService.LogException( new Exception( string.Format( "Unable to process inbox item {0}.", item.Id?.UniqueId ), ex ), HttpContext.Current );
+                                        messages.Add( "An inbox item could not be processed. See the exception log for details." );
                                     }
                                 }
                                 //if ( archiveItemIds.Any() )
@@ -435,6 +448,28 @@ namespace rocks.kfs.Microsoft365Utilities.Jobs
             }
         }
 
+
+        /// <summary>
+        /// Gets the HTML body of the message with unsafe markup (scripts, event handlers) removed.
+        /// </summary>
+        private static string GetSafeBody( EmailMessage message )
+        {
+            return message.Body?.Text.SanitizeHtml( false ) ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Gets the plain text body of the message.
+        /// </summary>
+        private static string GetTextBody( EmailMessage message )
+        {
+            TextBody textBody;
+            if ( message.TryGetProperty( ItemSchema.TextBody, out textBody ) && textBody != null )
+            {
+                return textBody.Text.ToStringSafe();
+            }
+
+            return message.Body?.Text.SanitizeHtml( true ) ?? string.Empty;
+        }
 
         private OAuthCredentials GetOauthCreds( string applicationId, string tenantId, string secret )
         {
