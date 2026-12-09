@@ -1,5 +1,5 @@
 ﻿// <copyright>
-// Copyright 2024 by Kingdom First Solutions
+// Copyright 2026 by Kingdom First Solutions
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ using System.Runtime.Serialization;
 using Rock.Data;
 using Rock.Lava;
 using Rock.Model;
+using Rock.Security;
 using Rock.Web.Cache;
 
 namespace rocks.kfs.StepsToCare.Model
@@ -143,6 +144,23 @@ namespace rocks.kfs.StepsToCare.Model
         public override string ToString()
         {
             return string.Format( "{0} ({1})", Details, PersonAlias?.ToString() );
+        }
+
+        /// <summary>
+        /// Applies the Steps to Care access rules to View and Edit: the person must be assigned to the need (or its parent
+        /// need), or have View All on a Care Dashboard block, plus Care Workers when the need is Workers Only.
+        /// </summary>
+        /// <param name="action">The action.</param>
+        /// <param name="person">The person.</param>
+        /// <returns><c>true</c> if the person is authorized for the action.</returns>
+        public override bool IsAuthorized( string action, Person person )
+        {
+            if ( Id != 0 && ( string.Equals( action, Authorization.VIEW, StringComparison.OrdinalIgnoreCase ) || string.Equals( action, Authorization.EDIT, StringComparison.OrdinalIgnoreCase ) ) )
+            {
+                return CareUtilities.CanViewCareNeed( this, person );
+            }
+
+            return base.IsAuthorized( action, person );
         }
 
         /// <summary>
