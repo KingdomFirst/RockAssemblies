@@ -24,7 +24,7 @@ namespace rocks.kfs.StepsToCare.Migrations
     /// Each REPLACE uses a case-sensitive collation and only matches the unencoded form, so the migration is replayable
     /// and leaves customized templates that no longer contain the original merge field untouched.
     /// </summary>
-    [MigrationNumber( 26, "17.0" )]
+    [MigrationNumber( 26, "17.11" )]
     public class EncodeCareNeedOutput : Migration
     {
         private const string CareDashboardBlockTypeGuid = "AF14CB6C-F915-4449-9CB7-7C44B624B051";

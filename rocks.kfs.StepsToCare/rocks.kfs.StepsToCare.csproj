@@ -82,7 +82,6 @@
     <Compile Include="Migrations\021_DefaultValue.cs" />
     <Compile Include="Migrations\020_NewCommunications.cs" />
     <Compile Include="Migrations\019_AddFieldTypeAndAttributeMatrix.cs" />
-    <Compile Include="Migrations\027_AddCareNeedAccessCheck.cs" />
     <Compile Include="Migrations\026_EncodeCareNeedOutput.cs" />
     <Compile Include="Migrations\025_FixNoteTemplate.cs" />
     <Compile Include="Migrations\024_AddHistory.cs" />
