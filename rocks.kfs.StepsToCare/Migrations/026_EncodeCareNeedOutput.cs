@@ -51,6 +51,22 @@ WHERE [Guid] IN (
     AND ( [Body] LIKE '%{{ CareNeed.Details }}%' COLLATE Latin1_General_CS_AS
         OR [Body] LIKE '%{{ careNeed.Details }}%' COLLATE Latin1_General_CS_AS )" );
 
+            // System communications: note template text is also HTML email content (the SMS text is left as it is).
+            Sql( @"
+UPDATE [SystemCommunication]
+SET [Body] = REPLACE( REPLACE( [Body] COLLATE Latin1_General_CS_AS,
+        '{{ template.Note }}', '{{ template.Note | Escape }}' ),
+        '{{ TouchTemplate.NoteTemplate.Note }}', '{{ TouchTemplate.NoteTemplate.Note | Escape }}' )
+WHERE [Guid] IN (
+        '" + SystemGuid.SystemCommunication.CARE_NEED_ASSIGNED + @"',
+        '" + SystemGuid.SystemCommunication.CARE_NEED_FOLLOWUP + @"',
+        '" + SystemGuid.SystemCommunication.CARE_NEED_TOUCH_NEEDED + @"',
+        '" + SystemGuid.SystemCommunication.CARE_NEED_OUTSTANDING_NEEDS + @"',
+        '" + SystemGuid.SystemCommunication.CARE_NEED_FOLLOWUP_WITH_ACTIONS + @"',
+        '" + SystemGuid.SystemCommunication.CARE_NEED_TOUCH_NEEDED_WITH_ACTIONS + @"' )
+    AND ( [Body] LIKE '%{{ template.Note }}%' COLLATE Latin1_General_CS_AS
+        OR [Body] LIKE '%{{ TouchTemplate.NoteTemplate.Note }}%' COLLATE Latin1_General_CS_AS )" );
+
             // Care Dashboard "Quick Note Status Template": default value and any saved block values.
             Sql( @"
 DECLARE @BlockTypeId INT = ( SELECT TOP 1 [Id] FROM [BlockType] WHERE [Guid] = '" + CareDashboardBlockTypeGuid + @"' )
@@ -90,13 +106,24 @@ BEGIN
     END
 END" );
 
-            // kfsnotepopover shortcode: note template text and icon are written into HTML inside a single-quoted
-            // JavaScript string, so encode them and also encode single quotes.
+            /*
+                12/9/26 - CLAUDE
+
+                kfsnotepopover shortcode: note template text and icon are written into HTML inside a single-quoted
+                JavaScript string (the popover content, rendered with sanitize:false). HTML encoding alone is not
+                enough there: a backslash survives it and starts a JavaScript escape sequence (\x22, \x3c, ...) that
+                decodes back into a quote or markup. So, after HTML encoding, single quotes and backslashes are also
+                replaced with HTML character references, which JavaScript leaves alone and the browser decodes as
+                plain attribute text. The backslash is captured into a variable instead of being written as a Lava
+                string literal, so it does not depend on how the Lava engine handles escapes in string literals.
+
+                Reason: Neutralise JavaScript escape sequences in the kfsnotepopover content string.
+            */
             Sql( @"
 UPDATE [LavaShortcode]
 SET [Markup] = REPLACE( REPLACE( [Markup] COLLATE Latin1_General_CS_AS,
-        'title=""{{ template.Note }}""', 'title=""{{ template.Note | Escape | Replace:""''"",""&#39;"" }}""' ),
-        'class=""{{ template.Icon }}""', 'class=""{{ template.Icon | Escape | Replace:""''"",""&#39;"" }}""' )
+        'title=""{{ template.Note }}""', 'title=""{% capture kfsBackslash %}\{% endcapture %}{{ template.Note | Escape | Replace:""''"",""&#39;"" | Replace:kfsBackslash,""&#92;"" }}""' ),
+        'class=""{{ template.Icon }}""', 'class=""{% capture kfsBackslash %}\{% endcapture %}{{ template.Icon | Escape | Replace:""''"",""&#39;"" | Replace:kfsBackslash,""&#92;"" }}""' )
 WHERE [Guid] = '" + KfsNotePopoverShortcodeGuid + @"'
     AND ( [Markup] LIKE '%title=""{{ template.Note }}""%' COLLATE Latin1_General_CS_AS
         OR [Markup] LIKE '%class=""{{ template.Icon }}""%' COLLATE Latin1_General_CS_AS )" );

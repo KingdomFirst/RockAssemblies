@@ -148,7 +148,7 @@ namespace rocks.kfs.StepsToCare.Model
 
         /// <summary>
         /// Applies the Steps to Care access rules to View and Edit: the person must be assigned to the need (or its parent
-        /// need), or have View All on a Care Dashboard block, plus Care Workers when the need is Workers Only.
+        /// need) or have View All on a Care Dashboard block, and must have Care Workers when the need is Workers Only.
         /// </summary>
         /// <param name="action">The action.</param>
         /// <param name="person">The person.</param>

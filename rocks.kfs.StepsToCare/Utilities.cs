@@ -128,7 +128,7 @@ namespace rocks.kfs.StepsToCare
 
         /// <summary>
         /// Determines whether the person may view and act on the care need: the person is assigned to the need (or its
-        /// parent need), or has View All, plus Care Workers when the need is Workers Only.
+        /// parent need) or has View All, and has Care Workers when the need is Workers Only.
         /// </summary>
         /// <param name="careNeed">The care need.</param>
         /// <param name="person">The person.</param>
@@ -142,7 +142,14 @@ namespace rocks.kfs.StepsToCare
                 return false;
             }
 
-            if ( canViewAll && ( !careNeed.WorkersOnly || canViewCareWorkers ) )
+            // Workers Only needs always need the Care Workers action, even for assigned workers. This matches the Care
+            // Dashboard grid (PermissionFilterQuery), which hides them from everyone without it.
+            if ( careNeed.WorkersOnly && !canViewCareWorkers )
+            {
+                return false;
+            }
+
+            if ( canViewAll )
             {
                 return true;
             }
