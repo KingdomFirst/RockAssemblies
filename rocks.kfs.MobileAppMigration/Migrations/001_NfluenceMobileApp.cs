@@ -498,7 +498,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   c9d8bd2d-8f1e-42e6-a4c3-b71b0511e9c7?ContentChannelItemId={{ item.Id -}}
   {%- endif -%}
   {%- endcapture -%}
-  {% assign image = item | Attribute:'Image','Url' %}{% assign imageUrl = item | Attribute:'ImageUrl','RawValue' %}{% assign subtitle = item | Attribute:'Subtitle' %}{% assign cardWidth = item | Attribute:'CardWidth' %}{% assign elevation = item | Attribute:'ShadowDepth' %}{% assign showDetailsButton = item | Attribute:'DisplayDetailsButton' | AsBoolean %}{% assign showTitle = item | Attribute:'ShowTitle' | AsBoolean %}{% assign tagline = item | Attribute:'Tagline' %}{% assign imageAspectRatio = item | Attribute:'ImageAspectRatio' %}{%- comment -%} Show Blurb on Card, read once so BOTH card layouts can honour it {%- endcomment -%}{%- assign cardBlurbRaw = item | Attribute:'ShowCardBlurb','RawValue' -%}{%- assign showCardBlurb = true -%}{%- if cardBlurbRaw == 'False' -%}{%- assign showCardBlurb = false -%}{%- endif -%}
+  {% assign image = item | Attribute:'Image','RawValue' %}{% if image != '' and image != null %}{% unless image contains 'http' %}{% assign image = appRoot | Append:'GetImage.ashx?Guid=' | Append:image %}{% endunless %}{% endif %}{% assign imageUrl = item | Attribute:'ImageUrl','RawValue' %}{% assign subtitle = item | Attribute:'Subtitle' %}{% assign cardWidth = item | Attribute:'CardWidth' %}{% assign elevation = item | Attribute:'ShadowDepth' %}{% assign showDetailsButton = item | Attribute:'DisplayDetailsButton' | AsBoolean %}{% assign showTitle = item | Attribute:'ShowTitle' | AsBoolean %}{% assign tagline = item | Attribute:'Tagline' %}{% assign imageAspectRatio = item | Attribute:'ImageAspectRatio' %}{%- comment -%} Show Blurb on Card, read once so BOTH card layouts can honour it {%- endcomment -%}{%- assign cardBlurbRaw = item | Attribute:'ShowCardBlurb','RawValue' -%}{%- assign showCardBlurb = true -%}{%- if cardBlurbRaw == 'False' -%}{%- assign showCardBlurb = false -%}{%- endif -%}
   {%- comment -%} ===== Registration Instance: build the card from a registration =====
       Runs only if nothing above already claimed the card. A registration has no
       photo in Rock, so lnImg stays empty and the item's own Image wins if set.
@@ -850,7 +850,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
     </VerticalStackLayout>
 
     <VerticalStackLayout>
-      {%- assign image = Item | Attribute:'Image','Url' -%}
+      {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign image = Item | Attribute:'Image','RawValue' -%}{%- if image != '' and image != null -%}{%- unless image contains 'http' -%}{%- assign image = appRoot | Append:'GetImage.ashx?Guid=' | Append:image -%}{%- endunless -%}{%- endif -%}
       {%- assign imageUrl = Item | Attribute:'ImageUrl','RawValue' -%}
       {%- if imageUrl != '' or image != '' -%}
       <Rock:Image Source=""{% if imageUrl != '' %}{{ imageUrl | Escape }}{% else %}{{ image | Escape }}{% endif %}"" Aspect=""AspectFill"" Ratio=""16:9"" />
@@ -973,7 +973,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   {%- if isListMode -%}{% assign style = forcedStyle %}{%- else -%}{% assign style = item | Attribute:'DisplayStyle','RawValue' %}{%- endif -%}
   {%- assign icon = item | Attribute:'Icon' -%}
   {%- assign subtitle = item | Attribute:'Subtitle' -%}
-  {%- assign img = item | Attribute:'Image','Url' -%}
+  {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign img = item | Attribute:'Image','RawValue' -%}{%- if img != '' and img != null -%}{%- unless img contains 'http' -%}{%- assign img = appRoot | Append:'GetImage.ashx?Guid=' | Append:img -%}{%- endunless -%}{%- endif -%}
   {%- assign imgUrl = item | Attribute:'ImageUrl' -%}
   {%- if imgUrl == '' -%}{% assign imgUrl = img %}{%- endif -%}
 
@@ -1101,7 +1101,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   {%- if isListMode -%}{% assign style = forcedStyle %}{%- else -%}{% assign style = item | Attribute:'DisplayStyle','RawValue' %}{%- endif -%}
   {%- assign icon = item | Attribute:'Icon' -%}
   {%- assign subtitle = item | Attribute:'Subtitle' -%}
-  {%- assign img = item | Attribute:'Image','Url' -%}
+  {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign img = item | Attribute:'Image','RawValue' -%}{%- if img != '' and img != null -%}{%- unless img contains 'http' -%}{%- assign img = appRoot | Append:'GetImage.ashx?Guid=' | Append:img -%}{%- endunless -%}{%- endif -%}
   {%- assign imgUrl = item | Attribute:'ImageUrl' -%}
   {%- if imgUrl == '' -%}{% assign imgUrl = img %}{%- endif -%}
 
@@ -1229,7 +1229,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   {%- if isListMode -%}{% assign style = forcedStyle %}{%- else -%}{% assign style = item | Attribute:'DisplayStyle','RawValue' %}{%- endif -%}
   {%- assign icon = item | Attribute:'Icon' -%}
   {%- assign subtitle = item | Attribute:'Subtitle' -%}
-  {%- assign img = item | Attribute:'Image','Url' -%}
+  {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign img = item | Attribute:'Image','RawValue' -%}{%- if img != '' and img != null -%}{%- unless img contains 'http' -%}{%- assign img = appRoot | Append:'GetImage.ashx?Guid=' | Append:img -%}{%- endunless -%}{%- endif -%}
   {%- assign imgUrl = item | Attribute:'ImageUrl' -%}
   {%- if imgUrl == '' -%}{% assign imgUrl = img %}{%- endif -%}
 
@@ -1380,7 +1380,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   {%- if isListMode -%}{% assign style = forcedStyle %}{%- else -%}{% assign style = item | Attribute:'DisplayStyle','RawValue' %}{%- endif -%}
   {%- assign icon = item | Attribute:'Icon' -%}
   {%- if metaMode == 'sermon' -%}{%- assign speaker = item | Attribute:'Speaker' -%}{%- capture subtitle -%}{{ item.StartDateTime | Date:'MMMM d, yyyy' }}{% if speaker != '' %} • {{ speaker }}{% endif %}{%- endcapture -%}{%- assign subtitle = subtitle | Trim | Upcase -%}{%- else -%}{%- assign subtitle = item | Attribute:'Subtitle' -%}{%- endif -%}
-  {%- assign img = item | Attribute:'Image','Url' -%}
+  {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign img = item | Attribute:'Image','RawValue' -%}{%- if img != '' and img != null -%}{%- unless img contains 'http' -%}{%- assign img = appRoot | Append:'GetImage.ashx?Guid=' | Append:img -%}{%- endunless -%}{%- endif -%}
   {%- assign imgUrl = item | Attribute:'ImageUrl','RawValue' -%}
   {%- if imgUrl == '' -%}{% assign imgUrl = img %}{%- endif -%}
 
@@ -1568,7 +1568,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   {%- if isListMode -%}{% assign style = forcedStyle %}{%- else -%}{% assign style = item | Attribute:'DisplayStyle','RawValue' %}{%- endif -%}
   {%- assign icon = item | Attribute:'Icon' -%}
   {%- if metaMode == 'sermon' -%}{%- assign speaker = item | Attribute:'Speaker' -%}{%- capture subtitle -%}{{ item.StartDateTime | Date:'MMMM d, yyyy' }}{% if speaker != '' %} • {{ speaker }}{% endif %}{%- endcapture -%}{%- assign subtitle = subtitle | Trim | Upcase -%}{%- else -%}{%- assign subtitle = item | Attribute:'Subtitle' -%}{%- endif -%}
-  {%- assign img = item | Attribute:'Image','Url' -%}
+  {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign img = item | Attribute:'Image','RawValue' -%}{%- if img != '' and img != null -%}{%- unless img contains 'http' -%}{%- assign img = appRoot | Append:'GetImage.ashx?Guid=' | Append:img -%}{%- endunless -%}{%- endif -%}
   {%- assign imgUrl = item | Attribute:'ImageUrl','RawValue' -%}
   {%- if imgUrl == '' -%}{% assign imgUrl = img %}{%- endif -%}
 
@@ -2029,7 +2029,7 @@ namespace rocks.kfs.MobileAppMigration.Migrations
   {%- if isListMode -%}{% assign style = forcedStyle %}{%- else -%}{% assign style = item | Attribute:'DisplayStyle','RawValue' %}{%- endif -%}
   {%- assign icon = item | Attribute:'Icon' -%}
   {%- assign subtitle = item | Attribute:'Subtitle' -%}
-  {%- assign img = item | Attribute:'Image','Url' -%}
+  {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign img = item | Attribute:'Image','RawValue' -%}{%- if img != '' and img != null -%}{%- unless img contains 'http' -%}{%- assign img = appRoot | Append:'GetImage.ashx?Guid=' | Append:img -%}{%- endunless -%}{%- endif -%}
   {%- assign imgUrl = item | Attribute:'ImageUrl' -%}
   {%- if imgUrl == '' -%}{% assign imgUrl = img %}{%- endif -%}
 
@@ -2604,7 +2604,7 @@ NEXT: {{ firstDate | Date:'MMM d, yyyy' }}
 
     {% contentchannelitem where:'ContentChannelId == ""{{ staffChannelId }}""' sort:'Order' %}
         {% for item in contentchannelitemItems %}
-            {%- assign photo = item | Attribute:'Image','Url' -%}
+            {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign photo = item | Attribute:'Image','RawValue' -%}{%- if photo != '' and photo != null -%}{%- unless photo contains 'http' -%}{%- assign photo = appRoot | Append:'GetImage.ashx?Guid=' | Append:photo -%}{%- endunless -%}{%- endif -%}
             {%- assign role = item | Attribute:'Role' -%}
             {%- assign displayName = item | Attribute:'DisplayName' -%}
             {%- if displayName == '' -%}{%- assign displayName = item.Title -%}{%- endif -%}
@@ -2656,7 +2656,7 @@ NEXT: {{ firstDate | Date:'MMM d, yyyy' }}
 </VerticalStackLayout>" );   // Content
             RockMigrationHelper.AddBlockAttributeValue( "A5F5F565-6542-47B4-8FD8-642B3CC3E7C6", "24516448-3F1F-4F27-97A1-CFB4F8B277B5", @"RockEntity" );   // EnabledLavaCommands
             RockMigrationHelper.AddBlockAttributeValue( "A5F5F565-6542-47B4-8FD8-642B3CC3E7C6", "B31D29A0-3725-4AEB-8360-7D91B9CDFE47", @"True" );   // DynamicContent
-            RockMigrationHelper.AddBlockAttributeValue( "00AF4314-F34E-4AEF-ADF6-462182AF8D89", "D80CF7C7-F6F4-4E77-97A8-B0842E4AF7FB", @"{%- assign photo = Item | Attribute:'Image','Url' -%}
+            RockMigrationHelper.AddBlockAttributeValue( "00AF4314-F34E-4AEF-ADF6-462182AF8D89", "D80CF7C7-F6F4-4E77-97A8-B0842E4AF7FB", @"{%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign photo = Item | Attribute:'Image','RawValue' -%}{%- if photo != '' and photo != null -%}{%- unless photo contains 'http' -%}{%- assign photo = appRoot | Append:'GetImage.ashx?Guid=' | Append:photo -%}{%- endunless -%}{%- endif -%}
 {%- assign role = Item | Attribute:'Role' -%}
 {%- assign subtitle = Item | Attribute:'Subtitle' -%}
 {%- assign displayName = Item | Attribute:'DisplayName' -%}
@@ -5355,26 +5355,26 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
     </VerticalStackLayout>
 
     <VerticalStackLayout>
-      {%- assign image = Item | Attribute:'Image','Url' -%}
+      {%- assign appRoot = 'Global' | Attribute:'PublicApplicationRoot' -%}{%- assign image = Item | Attribute:'Image','RawValue' -%}{%- if image != '' and image != null -%}{%- unless image contains 'http' -%}{%- assign image = appRoot | Append:'GetImage.ashx?Guid=' | Append:image -%}{%- endunless -%}{%- endif -%}
       {%- assign imageUrl = Item | Attribute:'ImageUrl','RawValue' -%}
       {%- comment -%} A note two levels down carries no artwork of its own, so fall
           back up the tree: the message it belongs to, then that message's series.
-          'Url' on an Image field returns an absolute URL and SeriesImageLink is
-          already one, so nothing needs GetImage.ashx assembled by hand.
+          Image fields link through GetImage.ashx by the file's Guid, as the sermon
+          pages do ('Url' is the stored path - App_Data for File System storage).
           An Attribute that does not exist on the channel returns null, hence the
           normalise at the end - the render below tests != '' and would otherwise
           emit an empty Source. {%- endcomment -%}
       {%- if imageUrl == '' and image == '' -%}
         {%- for pa in Item.ParentItems limit:1 -%}
           {%- assign parentItem = pa.ContentChannelItem -%}
-          {%- assign imageUrl = parentItem | Attribute:'Image','Url' -%}
+          {%- assign imageUrl = parentItem | Attribute:'Image','RawValue' -%}{%- if imageUrl != '' and imageUrl != null -%}{%- unless imageUrl contains 'http' -%}{%- assign imageUrl = appRoot | Append:'GetImage.ashx?Guid=' | Append:imageUrl -%}{%- endunless -%}{%- endif -%}
           {%- if imageUrl == '' or imageUrl == null -%}
             {%- assign imageUrl = parentItem | Attribute:'ImageUrl','RawValue' -%}
           {%- endif -%}
           {%- if imageUrl == '' or imageUrl == null -%}
             {%- for ga in parentItem.ParentItems limit:1 -%}
               {%- assign seriesItem = ga.ContentChannelItem -%}
-              {%- assign imageUrl = seriesItem | Attribute:'SeriesImage','Url' -%}
+              {%- assign imageUrl = seriesItem | Attribute:'SeriesImage','RawValue' -%}{%- if imageUrl != '' and imageUrl != null -%}{%- unless imageUrl contains 'http' -%}{%- assign imageUrl = appRoot | Append:'GetImage.ashx?Guid=' | Append:imageUrl -%}{%- endunless -%}{%- endif -%}
               {%- if imageUrl == '' or imageUrl == null -%}
                 {%- assign imageUrl = seriesItem | Attribute:'SeriesImageLink','RawValue' -%}
               {%- endif -%}
@@ -6915,7 +6915,27 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
         {%- if epNotes != '' and epNotes != null -%}
         <VerticalStackLayout Spacing=""10"" StyleClass=""px-16, pt-12"">
             <BoxView HeightRequest=""1"" StyleClass=""bg-interface-softer"" />
-            <Rock:Html><![CDATA[{{ epNotes }}]]></Rock:Html>
+            {%- comment -%} LINKS (script 22, 2026-12-07). FollowHyperlinks makes the links in the notes tappable;
+                without it Rock:Html shows them as plain text. The feed also runs a link into the text before it
+                (""New Here:"" then the link), so a space goes in front of a link unless a space or another tag is
+                already there. Links side by side stay joined - one feed spells ""download"" across three of them.
+                Split drops empty pieces, hence the marker that keeps the first one. {%- endcomment -%}
+            {%- assign noteParts = 'NOTESTART' | Append:epNotes | Split:'<a ' -%}
+            {%- assign spacedNotes = '' -%}
+            {%- for notePart in noteParts -%}
+                {%- if forloop.first -%}
+                    {%- assign spacedNotes = notePart | ReplaceFirst:'NOTESTART','' -%}
+                {%- else -%}
+                    {%- assign lastChar = spacedNotes | Right:1 -%}
+                    {%- assign lastCharTrimmed = lastChar | Trim -%}
+                    {%- if lastChar == '>' or lastCharTrimmed == '' -%}
+                        {%- assign spacedNotes = spacedNotes | Append:'<a ' | Append:notePart -%}
+                    {%- else -%}
+                        {%- assign spacedNotes = spacedNotes | Append:' <a ' | Append:notePart -%}
+                    {%- endif -%}
+                {%- endif -%}
+            {%- endfor -%}
+            <Rock:Html FollowHyperlinks=""True""><![CDATA[{{ spacedNotes }}]]></Rock:Html>
         </VerticalStackLayout>
         {%- endif -%}
     {%- endif -%}
@@ -7012,8 +7032,13 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
         {%- assign hasMore = false -%}
         {%- if epCount > take -%}{%- assign hasMore = true -%}{%- endif -%}
         <VerticalStackLayout Spacing=""0"" StyleClass=""px-16, pb-16"">
-            {%- for ep in episodes -%}
-            {%- if forloop.index0 < take -%}
+            {%- comment -%} LIMIT, NOT AN IF (script 19, 2026-12-07). This loop used to visit every episode and
+                skip all but the first page with an if. Rock still printed a blank line for each skipped
+                episode, so a long feed (Rock Springs: 477 episodes) put over 12,000 characters of blank space in the
+                response, and Rock Mobile 20 cannot load a page like that (""Object of type 'System.String'
+                cannot be converted to type 'Microsoft.Maui.IView'""). Ending the loop at take skips
+                nothing, so nothing is left behind. {%- endcomment -%}
+            {%- for ep in episodes limit:take -%}
                 {%- assign epTitle = ep.title | Trim -%}
                 {%- comment -%} last segment of the Art19 locator - see note 1 {%- endcomment -%}
                 {%- assign guidParts = ep.guid.Value | Split:'/' -%}
@@ -7047,8 +7072,7 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
                             FontSize=""16"" StyleClass=""text-interface-soft"" VerticalOptions=""Center"" />
                     </Grid>
                 </Rock:StyledBorder>
-            {%- endif -%}
-            {%- endfor -%}
+            {%- endfor -%}{%- comment -%} end of the episode rows (limit:take) {%- endcomment -%}
 
             {%- if hasMore -%}
                 {%- assign nextTake = take | Plus:pageSize -%}
@@ -7157,8 +7181,13 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
         {%- assign hasMore = false -%}
         {%- if epCount > take -%}{%- assign hasMore = true -%}{%- endif -%}
         <VerticalStackLayout Spacing=""0"" StyleClass=""px-16, pb-16"">
-            {%- for ep in episodes -%}
-            {%- if forloop.index0 < take -%}
+            {%- comment -%} LIMIT, NOT AN IF (script 19, 2026-12-07). This loop used to visit every episode and
+                skip all but the first page with an if. Rock still printed a blank line for each skipped
+                episode, so a long feed (Rock Springs: 477 episodes) put over 12,000 characters of blank space in the
+                response, and Rock Mobile 20 cannot load a page like that (""Object of type 'System.String'
+                cannot be converted to type 'Microsoft.Maui.IView'""). Ending the loop at take skips
+                nothing, so nothing is left behind. {%- endcomment -%}
+            {%- for ep in episodes limit:take -%}
                 {%- assign epTitle = ep.title | Trim -%}
                 {%- comment -%} last segment of the Art19 locator - see note 1 {%- endcomment -%}
                 {%- assign guidParts = ep.guid.Value | Split:'/' -%}
@@ -7192,8 +7221,7 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
                             FontSize=""16"" StyleClass=""text-interface-soft"" VerticalOptions=""Center"" />
                     </Grid>
                 </Rock:StyledBorder>
-            {%- endif -%}
-            {%- endfor -%}
+            {%- endfor -%}{%- comment -%} end of the episode rows (limit:take) {%- endcomment -%}
 
             {%- if hasMore -%}
                 {%- assign nextTake = take | Plus:pageSize -%}
@@ -7508,7 +7536,27 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
         {%- if epNotes != '' and epNotes != null -%}
         <VerticalStackLayout Spacing=""10"" StyleClass=""px-16, pt-12"">
             <BoxView HeightRequest=""1"" StyleClass=""bg-interface-softer"" />
-            <Rock:Html><![CDATA[{{ epNotes }}]]></Rock:Html>
+            {%- comment -%} LINKS (script 22, 2026-12-07). FollowHyperlinks makes the links in the notes tappable;
+                without it Rock:Html shows them as plain text. The feed also runs a link into the text before it
+                (""New Here:"" then the link), so a space goes in front of a link unless a space or another tag is
+                already there. Links side by side stay joined - one feed spells ""download"" across three of them.
+                Split drops empty pieces, hence the marker that keeps the first one. {%- endcomment -%}
+            {%- assign noteParts = 'NOTESTART' | Append:epNotes | Split:'<a ' -%}
+            {%- assign spacedNotes = '' -%}
+            {%- for notePart in noteParts -%}
+                {%- if forloop.first -%}
+                    {%- assign spacedNotes = notePart | ReplaceFirst:'NOTESTART','' -%}
+                {%- else -%}
+                    {%- assign lastChar = spacedNotes | Right:1 -%}
+                    {%- assign lastCharTrimmed = lastChar | Trim -%}
+                    {%- if lastChar == '>' or lastCharTrimmed == '' -%}
+                        {%- assign spacedNotes = spacedNotes | Append:'<a ' | Append:notePart -%}
+                    {%- else -%}
+                        {%- assign spacedNotes = spacedNotes | Append:' <a ' | Append:notePart -%}
+                    {%- endif -%}
+                {%- endif -%}
+            {%- endfor -%}
+            <Rock:Html FollowHyperlinks=""True""><![CDATA[{{ spacedNotes }}]]></Rock:Html>
         </VerticalStackLayout>
         {%- endif -%}
     {%- endif -%}
@@ -7974,7 +8022,27 @@ AND DATEPART(YEAR,ft.TransactionDateTime) = DATEPART(YEAR,DATEADD(YEAR,-1,GETDAT
         {%- if epNotes != '' and epNotes != null -%}
         <VerticalStackLayout Spacing=""10"" StyleClass=""px-16, pt-12"">
             <BoxView HeightRequest=""1"" StyleClass=""bg-interface-softer"" />
-            <Rock:Html><![CDATA[{{ epNotes }}]]></Rock:Html>
+            {%- comment -%} LINKS (script 22, 2026-12-07). FollowHyperlinks makes the links in the notes tappable;
+                without it Rock:Html shows them as plain text. The feed also runs a link into the text before it
+                (""New Here:"" then the link), so a space goes in front of a link unless a space or another tag is
+                already there. Links side by side stay joined - one feed spells ""download"" across three of them.
+                Split drops empty pieces, hence the marker that keeps the first one. {%- endcomment -%}
+            {%- assign noteParts = 'NOTESTART' | Append:epNotes | Split:'<a ' -%}
+            {%- assign spacedNotes = '' -%}
+            {%- for notePart in noteParts -%}
+                {%- if forloop.first -%}
+                    {%- assign spacedNotes = notePart | ReplaceFirst:'NOTESTART','' -%}
+                {%- else -%}
+                    {%- assign lastChar = spacedNotes | Right:1 -%}
+                    {%- assign lastCharTrimmed = lastChar | Trim -%}
+                    {%- if lastChar == '>' or lastCharTrimmed == '' -%}
+                        {%- assign spacedNotes = spacedNotes | Append:'<a ' | Append:notePart -%}
+                    {%- else -%}
+                        {%- assign spacedNotes = spacedNotes | Append:' <a ' | Append:notePart -%}
+                    {%- endif -%}
+                {%- endif -%}
+            {%- endfor -%}
+            <Rock:Html FollowHyperlinks=""True""><![CDATA[{{ spacedNotes }}]]></Rock:Html>
         </VerticalStackLayout>
         {%- endif -%}
     {%- endif -%}
