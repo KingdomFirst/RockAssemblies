@@ -58,8 +58,8 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
         <p>Setup:</p>
         <ul>
             <li>Enter the Azure application credentials in the global attributes <strong>EWS Azure Application ID</strong>, <strong>EWS Azure Tenant ID</strong> and <strong>EWS Azure Secret</strong>. The shortcode reads them on the server; they are not passed through Lava.</li>
-            <li>List every mailbox the shortcode may read, and every account it may impersonate, in the global attribute <strong>EWS Allowed Calendar Mailboxes</strong> (separate addresses with commas, semicolons or new lines). Any other mailbox is refused.</li>
-            <li>Enable the <strong>EWSCalendarItems</strong> Lava command on each block or template that uses this shortcode.</li>
+            <li>List every mailbox the shortcode may read, and every account it may impersonate, in the global attribute <strong>EWS Allowed Calendar Mailboxes</strong> (separate addresses with commas, semicolons or new lines). Any other mailbox is refused. Only add mailboxes whose calendars may be shown to anyone who can edit Lava where the command is enabled.</li>
+            <li>Enable the <strong>EWSCalendarItems</strong> Lava command only on the specific blocks or templates that use this shortcode, never in the <strong>Default Enabled Lava Commands</strong> global attribute. Anyone who can edit Lava where the command is enabled can display any allowed calendar.</li>
             <li>It is strongly recommended that the Azure application be limited to the allowed mailboxes in Exchange Online (application access policy or RBAC for Applications).</li>
         </ul>
         <p>Below is a list of available parameters.</p>

@@ -36,8 +36,8 @@ The shortcode is called using the name "ewscalendaritems" with 5 possible parame
 
 #### Setup
 - Enter the Azure application credentials in the global attributes **EWS Azure Application ID**, **EWS Azure Tenant ID** and **EWS Azure Secret**. The shortcode reads them on the server; they are no longer passed through Lava.
-- List every mailbox the shortcode may read, and every account it may impersonate, in the global attribute **EWS Allowed Calendar Mailboxes** (separate addresses with commas, semicolons or new lines). Any other mailbox is refused.
-- Enable the **EWSCalendarItems** Lava command on each block or template that uses the shortcode.
+- List every mailbox the shortcode may read, and every account it may impersonate, in the global attribute **EWS Allowed Calendar Mailboxes** (separate addresses with commas, semicolons or new lines). Any other mailbox is refused. Only add mailboxes whose calendars may be shown to anyone who can edit Lava where the command is enabled.
+- Enable the **EWSCalendarItems** Lava command only on the specific blocks or templates that use the shortcode, never in the **Default Enabled Lava Commands** global attribute. Anyone who can edit Lava where the command is enabled can display any allowed calendar.
 - These global attributes are limited to Rock Administrators.
 
 #### Example
