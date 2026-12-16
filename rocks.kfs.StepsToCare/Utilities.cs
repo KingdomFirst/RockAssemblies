@@ -1,5 +1,5 @@
 ﻿// <copyright>
-// Copyright 2025 by Kingdom First Solutions
+// Copyright 2026 by Kingdom First Solutions
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -35,6 +35,142 @@ namespace rocks.kfs.StepsToCare
 {
     public class CareUtilities
     {
+        /// <summary>
+        /// The Care Dashboard block type. Its block instances hold the View All and Care Workers security actions that
+        /// decide which care needs a person may see.
+        /// </summary>
+        private const string CARE_DASHBOARD_BLOCK_TYPE = "AF14CB6C-F915-4449-9CB7-7C44B624B051";
+
+        /// <summary>
+        /// The Care Dashboard security action that allows viewing all care needs (except Workers Only needs).
+        /// </summary>
+        public const string SECURITY_ACTION_VIEW_ALL = "ViewAll";
+
+        /// <summary>
+        /// The Care Dashboard security action that allows viewing Workers Only care needs.
+        /// </summary>
+        public const string SECURITY_ACTION_CARE_WORKERS = "CareWorkers";
+
+        /// <summary>
+        /// Gets the View All and Care Workers rights the person has on any Care Dashboard block. Cached per request.
+        /// </summary>
+        /// <param name="person">The person.</param>
+        /// <param name="canViewAll">Whether the person has the View All action.</param>
+        /// <param name="canViewCareWorkers">Whether the person has the Care Workers action.</param>
+        public static void GetCareDashboardPermissions( Person person, out bool canViewAll, out bool canViewCareWorkers )
+        {
+            canViewAll = false;
+            canViewCareWorkers = false;
+
+            if ( person == null )
+            {
+                return;
+            }
+
+            var cacheKey = string.Format( "rocks_kfs_StepsToCare_DashboardPermissions_{0}", person.Id );
+            var requestItems = HttpContext.Current?.Items;
+            if ( requestItems != null && requestItems[cacheKey] is bool[] cachedPermissions )
+            {
+                canViewAll = cachedPermissions[0];
+                canViewCareWorkers = cachedPermissions[1];
+                return;
+            }
+
+            var blockTypeGuid = CARE_DASHBOARD_BLOCK_TYPE.AsGuid();
+            List<int> blockIds;
+            using ( var rockContext = new RockContext() )
+            {
+                blockIds = new BlockService( rockContext ).Queryable().AsNoTracking()
+                    .Where( b => b.BlockType.Guid == blockTypeGuid )
+                    .Select( b => b.Id )
+                    .ToList();
+            }
+
+            foreach ( var blockId in blockIds )
+            {
+                var block = BlockCache.Get( blockId );
+                if ( block == null )
+                {
+                    continue;
+                }
+
+                canViewAll = canViewAll || block.IsAuthorized( SECURITY_ACTION_VIEW_ALL, person );
+                canViewCareWorkers = canViewCareWorkers || block.IsAuthorized( SECURITY_ACTION_CARE_WORKERS, person );
+            }
+
+            if ( requestItems != null )
+            {
+                requestItems[cacheKey] = new[] { canViewAll, canViewCareWorkers };
+            }
+        }
+
+        /// <summary>
+        /// Determines whether the person is assigned to the care need or to its parent need.
+        /// </summary>
+        /// <param name="careNeed">The care need.</param>
+        /// <param name="person">The person.</param>
+        /// <returns><c>true</c> if the person is assigned to the need or its parent need.</returns>
+        public static bool IsAssignedToCareNeed( CareNeed careNeed, Person person )
+        {
+            if ( careNeed == null || person == null || careNeed.Id == 0 )
+            {
+                return false;
+            }
+
+            var careNeedId = careNeed.Id;
+            var parentNeedId = careNeed.ParentNeedId;
+            using ( var rockContext = new RockContext() )
+            {
+                return new AssignedPersonService( rockContext ).Queryable().AsNoTracking()
+                    .Any( ap => ap.PersonAlias.PersonId == person.Id && ( ap.NeedId == careNeedId || ( parentNeedId.HasValue && ap.NeedId == parentNeedId.Value ) ) );
+            }
+        }
+
+        /// <summary>
+        /// Determines whether the person may view and act on the care need: the person is assigned to the need (or its
+        /// parent need) or has View All, and has Care Workers when the need is Workers Only.
+        /// </summary>
+        /// <param name="careNeed">The care need.</param>
+        /// <param name="person">The person.</param>
+        /// <param name="canViewAll">Whether the person has the View All action.</param>
+        /// <param name="canViewCareWorkers">Whether the person has the Care Workers action.</param>
+        /// <returns><c>true</c> if the person may access the care need.</returns>
+        public static bool CanViewCareNeed( CareNeed careNeed, Person person, bool canViewAll, bool canViewCareWorkers )
+        {
+            if ( careNeed == null || person == null )
+            {
+                return false;
+            }
+
+            // Workers Only needs always need the Care Workers action, even for assigned workers. This matches the Care
+            // Dashboard grid (PermissionFilterQuery), which hides them from everyone without it.
+            if ( careNeed.WorkersOnly && !canViewCareWorkers )
+            {
+                return false;
+            }
+
+            if ( canViewAll )
+            {
+                return true;
+            }
+
+            return IsAssignedToCareNeed( careNeed, person );
+        }
+
+        /// <summary>
+        /// Determines whether the person may view and act on the care need, using the person's rights on the Care Dashboard blocks.
+        /// </summary>
+        /// <param name="careNeed">The care need.</param>
+        /// <param name="person">The person.</param>
+        /// <returns><c>true</c> if the person may access the care need.</returns>
+        public static bool CanViewCareNeed( CareNeed careNeed, Person person )
+        {
+            bool canViewAll;
+            bool canViewCareWorkers;
+            GetCareDashboardPermissions( person, out canViewAll, out canViewCareWorkers );
+            return CanViewCareNeed( careNeed, person, canViewAll, canViewCareWorkers );
+        }
+
         public static List<AssignedPerson> AutoAssignWorkers( CareNeed careNeed, bool roundRobinOnly = false, bool childAssignment = false, bool autoAssignWorker = false, bool autoAssignWorkerGeofence = false, string loadBalanceType = "Exclusive", List<Guid> leaderRoleGuids = null, bool enableLogging = false, bool previewAssigned = false )
         {
             var assignedPeople = new List<AssignedPerson>();
@@ -784,7 +920,7 @@ namespace rocks.kfs.StepsToCare
         public static void AddPersonHistory( RockContext rockContext, CareNeed careNeed, Person person, PersonAlias assignedPersonAlias, string historyVerb, string sourceOfChange = null, bool commitSave = false )
         {
             var assignedPersonHistory = new History.HistoryChangeList();
-            assignedPersonHistory.AddCustom( historyVerb, "Record", $"{assignedPersonAlias.Person.FullName} [{assignedPersonAlias.PersonId}]</span> {( ( historyVerb == "ASSIGNED" ) ? "to" : "from" )} Care Need [{careNeed.Id}] for <span class='field-value'>{person.FullName}</span><span class='field-value'>" ).SourceOfChange = sourceOfChange;
+            assignedPersonHistory.AddCustom( historyVerb, "Record", $"{assignedPersonAlias.Person.FullName.EncodeHtml()} [{assignedPersonAlias.PersonId}]</span> {( ( historyVerb == "ASSIGNED" ) ? "to" : "from" )} Care Need [{careNeed.Id}] for <span class='field-value'>{person.FullName.EncodeHtml()}</span><span class='field-value'>" ).SourceOfChange = sourceOfChange;
             if ( assignedPersonHistory.Any() )
             {
                 HistoryService.SaveChanges(

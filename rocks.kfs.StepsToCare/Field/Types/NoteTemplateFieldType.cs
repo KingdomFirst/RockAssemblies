@@ -1,5 +1,5 @@
 ﻿// <copyright>
-// Copyright 2024 by Kingdom First Solutions
+// Copyright 2026 by Kingdom First Solutions
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -68,6 +68,37 @@ namespace rocks.kfs.StepsToCare.Field.Types
             return !condensed
                 ? GetTextValue( value, configurationValues.ToDictionary( cv => cv.Key, cv => cv.Value.Value ) )
                 : GetCondensedTextValue( value, configurationValues.ToDictionary( cv => cv.Key, cv => cv.Value.Value ) );
+        }
+
+        /// <summary>
+        /// Formats the value as HTML. Note template text is free text, so it is encoded here (as Rock's TextFieldType does),
+        /// while <see cref="FormatValue(Control, string, Dictionary{string, ConfigurationValue}, bool)"/> stays plain text
+        /// for Lava, text and export callers that encode it themselves. GetHtmlValue is
+        /// already encoded by the base class.
+        /// </summary>
+        /// <param name="parentControl">The parent control.</param>
+        /// <param name="value">The value.</param>
+        /// <param name="configurationValues">The configuration values.</param>
+        /// <param name="condensed">if set to <c>true</c> [condensed].</param>
+        /// <returns>The HTML-encoded note text.</returns>
+        public override string FormatValueAsHtml( Control parentControl, string value, Dictionary<string, ConfigurationValue> configurationValues, bool condensed = false )
+        {
+            return FormatValue( parentControl, value, configurationValues, condensed ).EncodeHtml();
+        }
+
+        /// <summary>
+        /// Formats the value as HTML. See <see cref="FormatValueAsHtml(Control, string, Dictionary{string, ConfigurationValue}, bool)"/>.
+        /// </summary>
+        /// <param name="parentControl">The parent control.</param>
+        /// <param name="entityTypeId">The entity type identifier.</param>
+        /// <param name="entityId">The entity identifier.</param>
+        /// <param name="value">The value.</param>
+        /// <param name="configurationValues">The configuration values.</param>
+        /// <param name="condensed">if set to <c>true</c> [condensed].</param>
+        /// <returns>The HTML-encoded note text.</returns>
+        public override string FormatValueAsHtml( Control parentControl, int? entityTypeId, int? entityId, string value, Dictionary<string, ConfigurationValue> configurationValues, bool condensed = false )
+        {
+            return FormatValue( parentControl, entityTypeId, entityId, value, configurationValues, condensed ).EncodeHtml();
         }
 
         /// <summary>

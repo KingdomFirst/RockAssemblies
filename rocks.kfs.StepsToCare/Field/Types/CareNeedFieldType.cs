@@ -1,5 +1,5 @@
 ﻿// <copyright>
-// Copyright 2024 by Kingdom First Solutions
+// Copyright 2026 by Kingdom First Solutions
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -88,7 +88,18 @@ namespace rocks.kfs.StepsToCare.Field.Types
             editControl.EnhanceForLongLists = true;
             editControl.Items.Add( new ListItem() );
 
-            var careNeeds = new CareNeedService( new RockContext() ).Queryable().OrderBy( d => d.DateEntered );
+            // Only list the care needs the current person may see on the Care Dashboard.
+            var currentPerson = UserLoginService.GetCurrentUser( false )?.Person;
+            bool canViewAll;
+            bool canViewCareWorkers;
+            CareUtilities.GetCareDashboardPermissions( currentPerson, out canViewAll, out canViewCareWorkers );
+            var currentPersonId = currentPerson?.Id ?? 0;
+
+            var careNeeds = new CareNeedService( new RockContext() ).Queryable()
+                .Where( cn => cn.AssignedPersons.Any( ap => ap.PersonAlias.PersonId == currentPersonId )
+                    || ( cn.ParentNeedId.HasValue && cn.ParentNeed.AssignedPersons.Any( ap => ap.PersonAlias.PersonId == currentPersonId ) )
+                    || ( canViewAll && ( !cn.WorkersOnly || canViewCareWorkers ) ) )
+                .OrderBy( d => d.DateEntered );
             if ( careNeeds.Any() )
             {
                 foreach ( var careNeed in careNeeds )
