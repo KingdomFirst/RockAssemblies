@@ -32,15 +32,18 @@ The new shortcode is automatically added to existing shortcodes and ready to use
 ![Shortcode List](../.screenshots/Microsoft365Utilities/ShortcodeInList.png)
 
 ### Usage
-The shortcode is called using the name "ewscalendaritems" with 9 possible parameters. It returns a CalendarItems object that contains a list of calendar items retrieved from the calendarmailbox.
+The shortcode is called using the name "ewscalendaritems" with 5 possible parameters. It returns a CalendarItems object that contains a list of calendar items retrieved from the calendarmailbox.
+
+#### Setup
+- Enter the Azure application credentials in the global attributes **EWS Azure Application ID**, **EWS Azure Tenant ID** and **EWS Azure Secret**. The shortcode reads them on the server; they are no longer passed through Lava.
+- List every mailbox the shortcode may read, and every account it may impersonate, in the global attribute **EWS Allowed Calendar Mailboxes** (separate addresses with commas, semicolons or new lines). Any other mailbox is refused. Only add mailboxes whose calendars may be shown to anyone who can edit Lava where the command is enabled.
+- Enable the **EWSCalendarItems** Lava command only on the specific blocks or templates that use the shortcode, never in the **Default Enabled Lava Commands** global attribute. Anyone who can edit Lava where the command is enabled can display any allowed calendar.
+- These global attributes are limited to Rock Administrators.
 
 #### Example
 
 ~~~
-{% assign applicationid = 'Global' | Attribute:'rocks.kfs.EWSAppApplicationId' %}
-{% assign tenantid = 'Global' | Attribute:'rocks.kfs.EWSAppTenantId' %}
-{% assign appsecret = 'Global' | Attribute:'rocks.kfs.EWSAppSecret', 'RawValue' %}
-{[ ewscalendaritems applicationid:'{{ applicationid }}' tenantid:'{{ tenantid }}' appsecret:'{{ appsecret }}' calendarmailbox:'example@kingdomfirstsolutions.com' impersonate:'user@kingdomfirstsolutions.com' ]}
+{[ ewscalendaritems calendarmailbox:'example@kingdomfirstsolutions.com' impersonate:'user@kingdomfirstsolutions.com' ]}
     {% for calItem in CalendarItems %}
         {{ calItem.Subject }}
         {{ calItem.TextBody }}
@@ -52,26 +55,23 @@ The shortcode is called using the name "ewscalendaritems" with 9 possible parame
 ~~~
 #### Parameters
 
-- **applicationid** (REQUIRED) The Application (client) ID of the Azure registered application to be used. This value can be either encrypted or non-encrypted. It is recommended this value be stored in the global attribute EWS Azure Application ID that is installed with this plugin and passed from the attribute value directly to the shortcode for higher security. 
-- **tenantid** (REQUIRED) The Directory (tenant) ID of the Azure registered application to be used. This value can be either encrypted or non-encrypted. It is recommended this value be stored in the global attribute EWS Azure Tenant ID that is installed with this plugin and passed from the attribute value directly to the shortcode for higher security. 
-- **appsecret** (REQUIRED) The Secret Value for the Azure registered application to be used. This value can be either encrypted or non-encrypted. It is recommended this value be stored in the global attribute EWS Azure Secret that is installed with this plugin and passed from the attribute value directly to the shortcode for higher security. 
-- **calendarmailbox** (REQUIRED) The address of the mailbox for the target calendar.
-- **impersonate** (OPTIONAL) The Microsoft 365 user account to impersonate that has access to the calendarmailbox. If not provided, the calendarmailbox address will be used.
-- **serverurl** (OPTIONAL) The url for the Microsoft Exchange server. Default: https://outlook.office365.com/EWS/Exchange.asmx. The default url should be used for all typical implementations.
+- **calendarmailbox** (REQUIRED) The address of the mailbox for the target calendar. Must be listed in the EWS Allowed Calendar Mailboxes global attribute.
+- **impersonate** (OPTIONAL) The Microsoft 365 user account to impersonate that has access to the calendarmailbox. If not provided, the calendarmailbox address will be used. Must be listed in the EWS Allowed Calendar Mailboxes global attribute.
 - **order** (OPTIONAL) Changes the ordering of the returned items based on their Start value. By default items are ordered by Start ascending. Set value to 'desc' will cause the results to be orded by Start descending.
 - **daysback** (OPTIONAL) The number of days to look back to find calendar items. Default: 0.
 - **daysforward** (OPTIONAL) The number of days to look forward to find calendar items. Default: 7.
 
 #### Available Calendar Item Fields
+Text values are already HTML encoded, so do not add the Escape filter to them.
 
-- **Subject** The subject.
-- **Body** The full body.
-- **TextBody** The plain text representation of the body.
-- **Location** The name of the location.
+- **Subject** The subject (HTML encoded).
+- **Body** The full HTML body, with unsafe markup such as scripts removed.
+- **TextBody** The plain text representation of the body (HTML encoded).
+- **Location** The name of the location (HTML encoded).
 - **Start** The start DateTime. (Timezone is based on the impersonated Exchange user's settings.)
 - **End** The end DateTime. (Timezone is based on the impersonated Exchange user's settings.)
-- **DisplayTo** A text summarization of the To recipients.
-- **DisplayCc** A text summarization of the CC recipients.
+- **DisplayTo** A text summarization of the To recipients (HTML encoded).
+- **DisplayCc** A text summarization of the CC recipients (HTML encoded).
 - **IsRecurring** A boolean indicating if the calendar item is part of a recurring series.
 <div style="page-break-after: always;"></div>
 
@@ -105,4 +105,4 @@ Launch workflows by polling a Microsoft Exchange Online mailbox.
 | <span style="width: 3em; height: 3em; line-height: 3em; background: #d21919; border-radius: 100%; color: white; text-align: center; display: inline-block;">9</span> | **Mark Processed Emails by** How to mark the emails within the inbox once they are processed. Options work based on permissions. If multiple options are selected, they will be processed in the order presented and applied as permitted. |
 | <span style="width: 3em; height: 3em; line-height: 3em; background: #d21919; border-radius: 100%; color: white; text-align: center; display: inline-block;">10</span> | **One Workflow Per Conversation** Workflows are tagged with the Conversation identifier from the exchange item. Use this setting to control whether multiple items (emails) within a communication (i.e. replies, forwards, etc.) should continue to generate new workflows. |
 | <span style="width: 3em; height: 3em; line-height: 3em; background: #d21919; border-radius: 100%; color: white; text-align: center; display: inline-block;">11</span> | **Workflow Type** The type of Workflow to create for each processed mailbox item. |
-| <span style="width: 3em; height: 3em; line-height: 3em; background: #d21919; border-radius: 100%; color: white; text-align: center; display: inline-block;">12</span> | **Workflow Attributes** Map specific data from the mailbox item to existing Workflow attributes when creating the workflow. NOTE: The string value provided must match the Attribute Key of the target attribute. |
+| <span style="width: 3em; height: 3em; line-height: 3em; background: #d21919; border-radius: 100%; color: white; text-align: center; display: inline-block;">12</span> | **Workflow Attributes** Map specific data from the mailbox item to existing Workflow attributes when creating the workflow. NOTE: The string value provided must match the Attribute Key of the target attribute. Email values come from outside senders and are untrusted: the From address and name are not authenticated, and Body is HTML with unsafe markup removed. Use Text Body for a plain text version of the message. |

@@ -33,6 +33,7 @@ using Rock.Lava;
 using Rock.Lava.Shortcodes;
 using Rock.Model;
 using Rock.Security;
+using Rock.Web.Cache;
 
 namespace rocks.kfs.Microsoft365Utilities.Shortcodes
 {
@@ -45,10 +46,7 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
         Description = "Retrieves a list of calendar items from a specified Microsoft Exchange shared calendar mailbox.",
         Documentation = @"<p>The KFS - EWS calendar items shortcode allows you to access calendar items from a specified Microsoft Exchange shared mailbox using the EWS managed API. Below is an example of how to use it.
             </p>
-            <pre>{% assign applicationid = 'Global' | Attribute:'rocks.kfs.EWSAppApplicationId' %}
-{% assign tenantid = 'Global' | Attribute:'rocks.kfs.EWSAppTenantId' %}
-{% assign appsecret = 'Global' | Attribute:'rocks.kfs.EWSAppSecret', 'RawValue' %}
-{[ ewscalendaritems applicationid:'{{ applicationid }}' tenantid:'{{ tenantid }}' appsecret:'{{ appsecret }}' calendarmailbox:'example@kingdomfirstsolutions.com' impersonate:'user@kingdomfirstsolutions.com' ]}
+            <pre>{[ ewscalendaritems calendarmailbox:'example@kingdomfirstsolutions.com' impersonate:'user@kingdomfirstsolutions.com' ]}
     {% for calItem in CalendarItems %}
         {{ calItem.Subject }}
         {{ calItem.TextBody }}
@@ -57,35 +55,38 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
         {{ calItem.End }}
     {% endfor %}
  {[ endewscalendaritems ]}</pre>
+        <p>Setup:</p>
+        <ul>
+            <li>Enter the Azure application credentials in the global attributes <strong>EWS Azure Application ID</strong>, <strong>EWS Azure Tenant ID</strong> and <strong>EWS Azure Secret</strong>. The shortcode reads them on the server; they are not passed through Lava.</li>
+            <li>List every mailbox the shortcode may read, and every account it may impersonate, in the global attribute <strong>EWS Allowed Calendar Mailboxes</strong> (separate addresses with commas, semicolons or new lines). Any other mailbox is refused. Only add mailboxes whose calendars may be shown to anyone who can edit Lava where the command is enabled.</li>
+            <li>Enable the <strong>EWSCalendarItems</strong> Lava command only on the specific blocks or templates that use this shortcode, never in the <strong>Default Enabled Lava Commands</strong> global attribute. Anyone who can edit Lava where the command is enabled can display any allowed calendar.</li>
+            <li>It is strongly recommended that the Azure application be limited to the allowed mailboxes in Exchange Online (application access policy or RBAC for Applications).</li>
+        </ul>
         <p>Below is a list of available parameters.</p>
         <ul>
-            <li><strong>applicationid</strong> REQUIRED - The Application (client) ID in Microsoft Azure for the registered application that has access to the target mailbox. This value can be either encrypted or non-encrypted. It is recommended this value be stored in the global attribute EWS Azure Application ID and passed to the shortcode directly from the global attribute value for higher security.</li>
-            <li><strong>tenantid</strong> REQUIRED - The Directory (tenant) ID in Microsoft Azure for the registered application that has access to the target mailbox. This value can be either encrypted or non-encrypted. It is recommended this value be stored in the global attribute EWS Azure Tenant ID and passed to the shortcode directly from the global attribute value for higher security.</li>
-            <li><strong>appsecret</strong> REQUIRED - The Secret Value in Microsoft Azure for the registered application that has access to the target mailbox. This value can be either encrypted or non-encrypted. It is recommended this value be stored in the global attribute EWS Azure Secret and passed to the shortcode directly from the global attribute value for higher security.</li>
-            <li><strong>calendarmailbox</strong> REQUIRED - The address of the mailbox for the target calendar.</li>
-            <li><strong>impersonate</strong> - The user account to impersonate that has access to the calendarmailbox. If not provided, the calendarmailbox address will be used.</li>
-            <li><strong>serverurl</strong> - The url for the Microsoft Exchange server. Default: https://outlook.office365.com/EWS/Exchange.asmx</li>
+            <li><strong>calendarmailbox</strong> REQUIRED - The address of the mailbox for the target calendar. Must be listed in the EWS Allowed Calendar Mailboxes global attribute.</li>
+            <li><strong>impersonate</strong> - The user account to impersonate that has access to the calendarmailbox. If not provided, the calendarmailbox address will be used. Must be listed in the EWS Allowed Calendar Mailboxes global attribute.</li>
             <li><strong>order</strong> - An optional parameter to change the ordering of the returned items based on their Start value. By default items are ordered by Start ascending. Set value to 'desc' will cause the results to be orded by Start descending.</li>
             <li><strong>daysback</strong> (0) - The number of days to look back to find calendar items.</li>
             <li><strong>daysforward</strong> (7) - The number of days to look forward to find calendar items.</li>
         </ul>
         <p>The shortcode returns a liquid object named CalendarItems that contains a list of calendar items pulled from the Exchange server that meet the requested parameters.</p>
-        <p>Each calendar item in the list has the following merge fields available.</p>
+        <p>Each calendar item in the list has the following merge fields available. Text values are already HTML encoded, so do not add the Escape filter to them.</p>
         <ul>
-            <li><strong>Subject</strong> - The subject.</li>
-            <li><strong>Body</strong> - The full body.</li>
-            <li><strong>TextBody</strong> - The plain text representation of the body.</li>
-            <li><strong>Location</strong> - The name of the location</li>
+            <li><strong>Subject</strong> - The subject (HTML encoded).</li>
+            <li><strong>Body</strong> - The full HTML body, with unsafe markup such as scripts removed.</li>
+            <li><strong>TextBody</strong> - The plain text representation of the body (HTML encoded).</li>
+            <li><strong>Location</strong> - The name of the location (HTML encoded).</li>
             <li><strong>Start</strong> - The start dateTime. (Time Zone is based on the authenticated Exchange user settings.)</li>
             <li><strong>End</strong> - The end dateTime.</li>
-            <li><strong>DisplayTo</strong> - A text summarization of the To recipients.</li>
-            <li><strong>DisplayCc</strong> - A text summarization of the CC recipients.</li>
+            <li><strong>DisplayTo</strong> - A text summarization of the To recipients (HTML encoded).</li>
+            <li><strong>DisplayCc</strong> - A text summarization of the CC recipients (HTML encoded).</li>
             <li><strong>IsRecurring</strong> - A boolean indicating if the calendar item is part of a recurring series.</li>
         </ul>",
-        Parameters = "applicationid,tenantid,appsecret,calendarmailbox,impersonate,serverurl,order,daysback,daysforward"
+        Parameters = "calendarmailbox,impersonate,order,daysback,daysforward"
     )]
 
-    public class EWSCalendarItemsShortcode : LavaShortcodeBase, ILavaBlock
+    public class EWSCalendarItemsShortcode : LavaShortcodeBase, ILavaBlock, ILavaSecured
 
     {
         private static readonly Regex Syntax = new Regex( @"(\w+)" );
@@ -95,11 +96,33 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
         StringBuilder _blockMarkup = new StringBuilder();
         string _tagName = "ewscalendaritems";
 
+        /// <summary>
+        /// The Lava command that must be enabled for a template to use this shortcode.
+        /// </summary>
+        private const string LAVA_COMMAND = "EWSCalendarItems";
+
+        /// <summary>
+        /// The only Exchange endpoint the shortcode will send the access token to.
+        /// </summary>
+        private const string EWS_SERVER_URL = "https://outlook.office365.com/EWS/Exchange.asmx";
+
+        /// <summary>
+        /// The message shown on the page when the calendar cannot be loaded. Details go to the exception log.
+        /// </summary>
+        private const string GENERIC_ERROR_MESSAGE = "<div class='alert alert-warning'>Unable to load calendar items. See the exception log for details.</div>";
+
+        // Global attribute keys (read on the server, never from the template)
+        private const string GLOBAL_APPID_KEY = "rocks.kfs.EWSAppApplicationId";
+        private const string GLOBAL_TENANTID_KEY = "rocks.kfs.EWSAppTenantId";
+        private const string GLOBAL_APPSECRET_KEY = "rocks.kfs.EWSAppSecret";
+        private const string GLOBAL_ALLOWED_MAILBOXES_KEY = "rocks.kfs.EWSAllowedCalendarMailboxes";
+
+        // Reuse one confidential client so MSAL's in-memory token cache is used across page views.
+        private static readonly object _clientLock = new object();
+        private static string _cachedClientKey;
+        private static IConfidentialClientApplication _cachedClient;
+
         // Keys
-        const string EWS_APPID = "applicationid";
-        const string EWS_TENANTID = "tenantid";
-        const string EWS_APPSECRET = "appsecret";
-        const string SERVER_URL = "serverurl";
         const string CALENDAR_MAILBOX = "calendarmailbox";
         const string IMPERSONATE = "impersonate";
         const string ORDER = "order";
@@ -191,7 +214,13 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
         /// <param name="result">The result.</param>
         public override void OnRender( ILavaRenderContext context, TextWriter result )
         {
-            var rockContext = LavaHelper.GetRockContextFromLavaContext( context );
+            // The shortcode uses the tenant's Exchange credentials, so it only runs where the Lava command is enabled.
+            if ( !LavaSecurityHelper.IsAuthorized( context, LAVA_COMMAND ) )
+            {
+                result.Write( string.Format( LavaShortcodeBase.NotAuthorizedMessage, LAVA_COMMAND ) );
+                return;
+            }
+
             ExchangeCredentials oauthCreds = null;
 
             // Get enabled security commands
@@ -201,38 +230,33 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
             {
                 var now = RockDateTime.Now;
 
-                base.OnRender( context, writer );
-
                 var parms = ParseMarkup( _markup, context );
-                var mailbox = parms[CALENDAR_MAILBOX];
-                var impersonate = parms[IMPERSONATE];
+                var mailbox = parms[CALENDAR_MAILBOX].Trim();
+                var impersonate = parms[IMPERSONATE].Trim();
                 if ( impersonate.IsNullOrWhiteSpace() )
                 {
                     impersonate = mailbox;
                 }
 
-                string applicationId;
-                string tenantId;
-                string appSecret;
-                var rawApplicationId = applicationId = parms[EWS_APPID];
-                var rawTenantId = tenantId = parms[EWS_TENANTID];
-                var rawAppSecret = appSecret = parms[EWS_APPSECRET];
-                var decryptedAppId = Encryption.DecryptString( rawApplicationId );
-                var decryptedTenantId = Encryption.DecryptString( rawTenantId );
-                var decryptedSecret = Encryption.DecryptString( rawAppSecret );
-                if ( !string.IsNullOrWhiteSpace( decryptedAppId ) )
+                if ( string.IsNullOrWhiteSpace( mailbox ) )
                 {
-                    applicationId = decryptedAppId;
+                    return;
                 }
-                if ( !string.IsNullOrWhiteSpace( decryptedTenantId ) )
+
+                // Only mailboxes an administrator has allowed may be read or impersonated.
+                var allowedMailboxes = GetAllowedMailboxes();
+                if ( !allowedMailboxes.Contains( mailbox ) || !allowedMailboxes.Contains( impersonate ) )
                 {
-                    tenantId = decryptedTenantId;
+                    result.Write( "<div class='alert alert-warning'>The requested calendar mailbox is not allowed. An administrator must add it to the 'EWS Allowed Calendar Mailboxes' global attribute.</div>" );
+                    return;
                 }
-                if ( !string.IsNullOrWhiteSpace( decryptedSecret ) )
-                {
-                    appSecret = decryptedSecret;
-                }
-                if ( string.IsNullOrWhiteSpace( applicationId ) || string.IsNullOrWhiteSpace( tenantId ) || string.IsNullOrWhiteSpace( appSecret ) || string.IsNullOrWhiteSpace( mailbox ) )
+
+                // Credentials are read and decrypted on the server only, never from the template.
+                var globalAttributes = GlobalAttributesCache.Get();
+                var applicationId = GetDecryptedValue( globalAttributes.GetValue( GLOBAL_APPID_KEY ) );
+                var tenantId = GetDecryptedValue( globalAttributes.GetValue( GLOBAL_TENANTID_KEY ) );
+                var appSecret = GetDecryptedValue( globalAttributes.GetValue( GLOBAL_APPSECRET_KEY ) );
+                if ( string.IsNullOrWhiteSpace( applicationId ) || string.IsNullOrWhiteSpace( tenantId ) || string.IsNullOrWhiteSpace( appSecret ) )
                 {
                     return;
                 }
@@ -246,7 +270,6 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
                 }
 
                 var order = parms[ORDER];
-                var url = parms[SERVER_URL];
                 var daysBack = parms[DAYS_BACK].AsIntegerOrNull();
                 var daysForward = parms[DAYS_FORWARD].AsIntegerOrNull();
                 var startDate = now.Date;
@@ -269,9 +292,8 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
 
                     //Impersonate the mailbox we want to access.
                     service.ImpersonatedUserId = new ImpersonatedUserId( ConnectingIdType.SmtpAddress, impersonate );
-                    service.TraceEnabled = true;
-                    service.TraceFlags = TraceFlags.All;
-                    service.Url = new Uri( url );
+                    service.TraceEnabled = false;
+                    service.Url = new Uri( EWS_SERVER_URL );
 
                     var folderId = new FolderId( WellKnownFolderName.Calendar, mailbox );
                     CalendarView calView = new CalendarView( startDate, endDate );
@@ -296,14 +318,15 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
                                                             .OrderBy( a => a.Start )
                                                             .Select( a => new CalendarItemResult
                                                             {
-                                                                Subject = a.Subject,
-                                                                Body = a.Body,
-                                                                TextBody = a.TextBody,
+                                                                // Calendar content comes from outside Rock, so encode text and sanitize the HTML body.
+                                                                Subject = a.Subject.EncodeHtml(),
+                                                                Body = a.Body?.ToString().SanitizeHtml( false ),
+                                                                TextBody = a.TextBody?.ToString().EncodeHtml(),
                                                                 Start = a.Start,
                                                                 End = a.End,
-                                                                Location = a.Location,
-                                                                DisplayTo = a.DisplayTo,
-                                                                DisplayCc = a.DisplayCc,
+                                                                Location = a.Location.EncodeHtml(),
+                                                                DisplayTo = a.DisplayTo.EncodeHtml(),
+                                                                DisplayCc = a.DisplayCc.EncodeHtml(),
                                                                 IsRecurring = a.IsRecurring
                                                             } ) );
                     }
@@ -311,7 +334,7 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
                 catch ( Exception ex )
                 {
                     ExceptionLogService.LogException( ex, HttpContext.Current );
-                    result.Write( string.Format( "<div class='alert alert-warning'>{0}</div>", GetErrorMessage( ex ) ) );
+                    result.Write( GENERIC_ERROR_MESSAGE );
                     return;
                 }
                 if ( calendarItems.Count() == 0 )
@@ -328,8 +351,8 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
                 mergeFields.Add( "CalendarItems", calendarItems );
 
                 var results = _blockMarkup.ToString().ResolveMergeFields( mergeFields, _enabledSecurityCommands );
+                // The block body is rendered above with CalendarItems; rendering it again through the base class would repeat it without them.
                 result.Write( results.Trim() );
-                base.OnRender( context, result );
             }
         }
 
@@ -337,17 +360,12 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
         {
             try
             {
-                // Using Microsoft.Identity.Client 4.22.0
-                var cca = ConfidentialClientApplicationBuilder
-                .Create( applicationId )
-                .WithClientSecret( secret )
-                .WithTenantId( tenantId )
-                .Build();
+                var cca = GetConfidentialClient( applicationId, tenantId, secret );
 
                 // The permission scope required for EWS access
                 var ewsScopes = new string[] { "https://outlook.office365.com/.default" };
 
-                //Make the token request
+                //Make the token request (served from MSAL's token cache while the token is still valid)
                 var authResult = cca.AcquireTokenForClient( ewsScopes ).ExecuteAsync().Result;
 
                 var oauthCreds = new OAuthCredentials( authResult.AccessToken );
@@ -356,28 +374,75 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
             catch ( Exception ex )
             {
                 ExceptionLogService.LogException( ex, HttpContext.Current );
-                result.Write( string.Format( "<div class='alert alert-warning'>{0}</div>", GetErrorMessage( ex ) ) );
+                result.Write( GENERIC_ERROR_MESSAGE );
                 return null;
             }
         }
 
         /// <summary>
-        /// Gets the message to show for an exception. Waiting on an async call (such as the
-        /// MSAL token request) wraps the real error in an AggregateException whose own message
-        /// is only "One or more errors occurred.", so show the underlying error instead.
+        /// Gets a confidential client for the credentials, reusing the previous one when the credentials have not changed.
         /// </summary>
-        /// <param name="ex">The exception.</param>
-        /// <returns>The message to display.</returns>
-        private static string GetErrorMessage( Exception ex )
+        private static IConfidentialClientApplication GetConfidentialClient( string applicationId, string tenantId, string secret )
         {
-            var aggregateException = ex as AggregateException;
-            if ( aggregateException != null )
+            var clientKey = string.Join( "|", applicationId, tenantId, secret );
+
+            lock ( _clientLock )
             {
-                return aggregateException.GetBaseException().Message;
+                if ( _cachedClient == null || _cachedClientKey != clientKey )
+                {
+                    // Using Microsoft.Identity.Client 4.22.0
+                    _cachedClient = ConfidentialClientApplicationBuilder
+                        .Create( applicationId )
+                        .WithClientSecret( secret )
+                        .WithTenantId( tenantId )
+                        .Build();
+                    _cachedClientKey = clientKey;
+                }
+
+                return _cachedClient;
+            }
+        }
+
+        /// <summary>
+        /// Decrypts a stored Encrypted Text value. Falls back to the stored value if it was not encrypted.
+        /// </summary>
+        private static string GetDecryptedValue( string storedValue )
+        {
+            if ( string.IsNullOrWhiteSpace( storedValue ) )
+            {
+                return string.Empty;
             }
 
-            return ex.Message;
+            var decryptedValue = Encryption.DecryptString( storedValue );
+            return string.IsNullOrWhiteSpace( decryptedValue ) ? storedValue : decryptedValue;
         }
+
+        /// <summary>
+        /// Gets the mailboxes an administrator has allowed the shortcode to read or impersonate.
+        /// </summary>
+        private static HashSet<string> GetAllowedMailboxes()
+        {
+            var allowedValue = GlobalAttributesCache.Get().GetValue( GLOBAL_ALLOWED_MAILBOXES_KEY ) ?? string.Empty;
+
+            return new HashSet<string>(
+                allowedValue.SplitDelimitedValues()
+                    .Select( m => m.Trim() )
+                    .Where( m => m.IsNotNullOrWhiteSpace() ),
+                StringComparer.OrdinalIgnoreCase );
+        }
+
+        #region ILavaSecured
+
+        /// <inheritdoc/>
+        public string RequiredPermissionKey
+        {
+            get
+            {
+                return LAVA_COMMAND;
+            }
+        }
+
+        #endregion
 
         /// <summary>
         /// Parses the markup.
@@ -390,13 +455,9 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
             // first run lava across the inputted markup
             var internalMergeFields = context.GetMergeFields();
 
-            var resolvedMarkup = markup.ResolveMergeFields( internalMergeFields );
+            var resolvedMarkup = markup.ResolveMergeFields( internalMergeFields, _enabledSecurityCommands );
 
             var parms = new Dictionary<string, string>();
-            parms.Add( EWS_APPID, "" );
-            parms.Add( EWS_TENANTID, "" );
-            parms.Add( EWS_APPSECRET, "" );
-            parms.Add( SERVER_URL, "https://outlook.office365.com/EWS/Exchange.asmx" );
             parms.Add( CALENDAR_MAILBOX, "" );
             parms.Add( IMPERSONATE, "" );
             parms.Add( ORDER, "" );
