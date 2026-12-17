@@ -322,8 +322,8 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
                                                             {
                                                                 // Calendar content comes from outside Rock, so encode text and sanitize the HTML body.
                                                                 Subject = a.Subject.EncodeHtml(),
-                                                                Body = ( ( string ) a.Body ).SanitizeHtml( false ),
-                                                                TextBody = ( ( string ) a.TextBody ).EncodeHtml(),
+                                                                Body = a.Body?.ToString().SanitizeHtml( false ),
+                                                                TextBody = a.TextBody?.ToString().EncodeHtml(),
                                                                 Start = a.Start,
                                                                 End = a.End,
                                                                 Location = a.Location.EncodeHtml(),
@@ -427,7 +427,7 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
             var allowedValue = GlobalAttributesCache.Get().GetValue( GLOBAL_ALLOWED_MAILBOXES_KEY ) ?? string.Empty;
 
             return new HashSet<string>(
-                allowedValue.Split( new[] { ',', ';', '|', '\r', '\n', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries )
+                allowedValue.SplitDelimitedValues()
                     .Select( m => m.Trim() )
                     .Where( m => m.IsNotNullOrWhiteSpace() ),
                 StringComparer.OrdinalIgnoreCase );
