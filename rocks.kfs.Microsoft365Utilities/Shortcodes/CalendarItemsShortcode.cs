@@ -230,8 +230,6 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
             {
                 var now = RockDateTime.Now;
 
-                base.OnRender( context, writer );
-
                 var parms = ParseMarkup( _markup, context );
                 var mailbox = parms[CALENDAR_MAILBOX].Trim();
                 var impersonate = parms[IMPERSONATE].Trim();
@@ -353,8 +351,8 @@ namespace rocks.kfs.Microsoft365Utilities.Shortcodes
                 mergeFields.Add( "CalendarItems", calendarItems );
 
                 var results = _blockMarkup.ToString().ResolveMergeFields( mergeFields, _enabledSecurityCommands );
+                // The block body is rendered above with CalendarItems; rendering it again through the base class would repeat it without them.
                 result.Write( results.Trim() );
-                base.OnRender( context, result );
             }
         }
 
