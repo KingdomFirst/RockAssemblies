@@ -21,7 +21,7 @@ Or in Claude Code: `/kfs-compat-preflight`.
 | `-Plugin "Steps to Care", "Eventbrite"` | Tests only these plugins (Rock Packages folder names; "(Unreleased)" is optional). |
 | `-ListPlugins` | Lists every plugin and the code it ships, then stops. Builds nothing. |
 | `-SkipBuild` | Reuses the DLLs already in `RockWeb\Bin` instead of building them. |
-| `-RockPackagesRoot <path>` | The Rock Packages folder, if it is not at the usual OneDrive path. |
+| `-RockPackagesRoot <path>` | The Rock Packages folder, if it is in neither of the two places OneDrive syncs it to. |
 
 Prerequisites: Rock core built into `RockWeb\Bin` in that clone, Visual Studio (for MSBuild),
 .NET Framework 4.x (for `aspnet_compiler`), the .NET SDK (to restore any missing RockWeb

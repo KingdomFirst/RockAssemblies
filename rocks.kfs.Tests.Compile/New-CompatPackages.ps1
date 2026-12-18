@@ -68,7 +68,12 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $RockPackagesRoot = ( Join-Path $env:USERPROFILE "OneDrive - Kingdom First Solutions Inc\Shared Documents - Kingdom First Solutions Inc. Team Site\Rock Packages" ),
+    # Rock Packages syncs to one of two folders depending on how the SharePoint library was added
+    # to OneDrive. Take whichever exists. (12/18/2026 - CLAUDE)
+    [string] $RockPackagesRoot = ( @(
+        ( Join-Path $env:USERPROFILE "Kingdom First Solutions Inc\Kingdom First Solutions Inc. Team Site - Documents\Rock Packages" ),
+        ( Join-Path $env:USERPROFILE "OneDrive - Kingdom First Solutions Inc\Shared Documents - Kingdom First Solutions Inc. Team Site\Rock Packages" )
+    ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 ),
     [string] $OutRoot,
     [string] $Suffix = "compat-beta",
     [string[]] $Plugins,
@@ -96,7 +101,7 @@ $repoRoot = Split-Path ( Split-Path $PSScriptRoot -Parent ) -Parent
 $assemblies = Join-Path $repoRoot "KFSRockAssemblies"
 $blocks = Join-Path $repoRoot "KFSRockBlocks"
 
-if ( -not ( Test-Path $RockPackagesRoot ) ) {
+if ( -not $RockPackagesRoot -or -not ( Test-Path $RockPackagesRoot ) ) {
     throw "Rock Packages folder not found: $RockPackagesRoot"
 }
 if ( -not $OutRoot ) {
