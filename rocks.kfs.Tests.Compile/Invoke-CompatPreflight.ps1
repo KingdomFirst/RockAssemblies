@@ -70,7 +70,12 @@
 [CmdletBinding()]
 param(
     [string] $RockRoot = ( Get-Location ).Path,
-    [string] $RockPackagesRoot = ( Join-Path $env:USERPROFILE "OneDrive - Kingdom First Solutions Inc\Shared Documents - Kingdom First Solutions Inc. Team Site\Rock Packages" ),
+    # Rock Packages syncs to one of two folders depending on how the SharePoint library was added
+    # to OneDrive. Take whichever exists. (12/18/2026 - CLAUDE)
+    [string] $RockPackagesRoot = ( @(
+        ( Join-Path $env:USERPROFILE "Kingdom First Solutions Inc\Kingdom First Solutions Inc. Team Site - Documents\Rock Packages" ),
+        ( Join-Path $env:USERPROFILE "OneDrive - Kingdom First Solutions Inc\Shared Documents - Kingdom First Solutions Inc. Team Site\Rock Packages" )
+    ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 ),
     [string[]] $Plugin,
     [switch] $ListPlugins,
     [switch] $SkipBuild
@@ -168,7 +173,7 @@ else {
 
 Write-Step "Plugins"
 
-if ( -not ( Test-Path $RockPackagesRoot ) ) {
+if ( -not $RockPackagesRoot -or -not ( Test-Path $RockPackagesRoot ) ) {
     Exit-Environment "Rock Packages folder not found: $RockPackagesRoot. It defines the plugins; pass -RockPackagesRoot."
 }
 

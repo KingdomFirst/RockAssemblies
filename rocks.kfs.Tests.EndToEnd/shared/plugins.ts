@@ -53,10 +53,21 @@ export function getPluginForFolder( folder: string ): string | null {
     return PluginPackages[ folder.split( path.sep ).join( "/" ) ] ?? null;
 }
 
-/** The shared Rock Packages folder (ROCK_PACKAGES_ROOT, or the usual OneDrive path). */
+/**
+ * The shared Rock Packages folder: ROCK_PACKAGES_ROOT, or whichever of the two folders OneDrive
+ * syncs the library to exists on this machine.
+ */
 export function getRockPackagesRoot(): string {
-    return process.env.ROCK_PACKAGES_ROOT
-        || path.join( os.homedir(), "OneDrive - Kingdom First Solutions Inc", "Shared Documents - Kingdom First Solutions Inc. Team Site", "Rock Packages" );
+    if ( process.env.ROCK_PACKAGES_ROOT ) {
+        return process.env.ROCK_PACKAGES_ROOT;
+    }
+
+    const candidates = [
+        path.join( os.homedir(), "Kingdom First Solutions Inc", "Kingdom First Solutions Inc. Team Site - Documents", "Rock Packages" ),
+        path.join( os.homedir(), "OneDrive - Kingdom First Solutions Inc", "Shared Documents - Kingdom First Solutions Inc. Team Site", "Rock Packages" )
+    ];
+
+    return candidates.find( candidate => fs.existsSync( candidate ) ) ?? candidates[ candidates.length - 1 ];
 }
 
 /**

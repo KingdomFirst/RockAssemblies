@@ -9,6 +9,12 @@ description: >-
 Build a new RockShop package for every KFS RockShop plugin a change touched, plus a
 `RockShopSubmission.md` with the RockShop description and screenshots.
 
+**Not for `RockPlugins`.** A plugin with a `plugin.json` (the `RockPlugins` repository) is packaged
+with `rock-dev-tool plugin pack`, which builds it and records the version in `plugin-lock.json`.
+These scripts re-source files from `KFSRockBlocks` and `KFSRockAssemblies` and would package the
+wrong code. That repository's `kfs-repos.md` § Packaging covers it; the release-note and
+`RockShopSubmission.md` rules below still apply there.
+
 Helper scripts live beside this file (`.guardrails/skills/kfs-package/`):
 
 | Script | Does |
@@ -18,9 +24,12 @@ Helper scripts live beside this file (`.guardrails/skills/kfs-package/`):
 
 ## Definitions
 
-- **Rock Packages**: `%USERPROFILE%\OneDrive - Kingdom First Solutions Inc\Shared Documents -
-  Kingdom First Solutions Inc. Team Site\Rock Packages`. One folder per plugin, one subfolder
-  per version, plus `Screenshots` (some plugins spell it `ScreenShots`) and `Documentation`.
+- **Rock Packages**: the shared SharePoint library, synced by OneDrive to one of
+  `%USERPROFILE%\Kingdom First Solutions Inc\Kingdom First Solutions Inc. Team Site - Documents\Rock Packages`
+  or `%USERPROFILE%\OneDrive - Kingdom First Solutions Inc\Shared Documents - Kingdom First Solutions
+  Inc. Team Site\Rock Packages`, depending on how it was added. The scripts take whichever exists.
+  One folder per plugin, one subfolder per version, plus `Screenshots` (some plugins spell it
+  `ScreenShots`) and `Documentation`.
 - **A KFS RockShop plugin** is a plugin with a folder there. A changed project or block with no
   package folder is not one. Skip it and say so. `_Package Icons` is not a plugin, and neither
   is any folder listed in `excluded-plugins.txt` beside this file (e.g. a plugin that is no
