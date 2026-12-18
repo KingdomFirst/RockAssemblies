@@ -13,7 +13,7 @@ powershell -ExecutionPolicy Bypass -File `
 ```
 
 It adds the guardrails **without writing over anything the clone tracks**, lists what it created in
-the clone's `.git\info\exclude`, and wires all skills into `~\.claude\skills\`. Re-run it after
+the clone's `.git\info\exclude`, and links the skills into the clone's own `.claude\skills\`. Re-run it after
 pulling guardrail changes, adding a skill, or updating the `Rock20` clone. It is idempotent, and it
 migrates a clone set up by an earlier version. It checks everything before changing anything, so a
 refusal leaves the clone as it was.
@@ -53,9 +53,15 @@ Rock20\CLAUDE.md            ──┐
 .guardrails\settings.json   ──> <clone>\.claude\settings.local.json   (merged, not replaced)
 
 Rock20\.claude\skills\      ──┐
-                              ├──> ~\.claude\skills\          (junctions, machine-wide)
+                              ├──> <clone>\.claude\skills\    (junctions; Rock's only outside Rock20)
 .guardrails\skills\         ──┘
 ```
+
+**Skills are per clone, never machine-wide.** Earlier versions linked them into `~\.claude\skills\`,
+where `RockPlugins`' setup links its own skills under the same `kfs-*` names, so whichever setup ran
+last decided which repository's skills every session got. Setup now removes the machine-wide
+junctions either one left. Re-run it for each Rock clone you work in, since a clone set up before
+this change has no skills of its own.
 
 `CLAUDE.local.md` and `settings.local.json` are Claude Code's own per-machine files, so setup never
 competes with a file Rock tracks. It merges into `settings.local.json` rather than replacing it, so

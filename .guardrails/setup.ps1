@@ -26,8 +26,9 @@
     A clone that ships its own .claude\rules but is not -Rock20 is refused: loading both would
     give Claude two versions of Rock's rules.
 
-    Also creates machine-wide skill junctions in ~\.claude\skills\ so skills are available in
-    every clone without per-repo wiring.
+    Also links skills into the clone's own .claude\skills\ (listed in .git\info\exclude):
+    Rock20's skills when the clone does not ship them, and the KFS skills. They are never
+    linked machine-wide, and junctions an earlier version left in ~\.claude\skills\ are removed.
 
     Idempotent. Re-run after changing sources or adding skills. A clone set up by an earlier
     version of this script is migrated: its generated CLAUDE.md and its commands and hooks
@@ -318,6 +319,38 @@ if (-not $isRockSource) {
     $links['rules\rock'] = Join-Path $Rock20 '.claude\rules'
 }
 
+<#
+    12/18/2026 - CLAUDE
+
+    Skills used to be linked machine-wide into ~\.claude\skills\. RockPlugins' setup links its
+    own skills there under the same kfs-* names, so whichever setup ran last decided which
+    repository's /kfs-build or /kfs-package every session got, in every folder. They are now
+    linked into the clone, beside the rules, so each clone gets this repository's skills only.
+
+    Reason: Machine-wide skills from two repositories collided by name.
+#>
+$rockSkillCount = 0
+$kfsSkillCount  = 0
+$skillNames     = @()
+if (-not $SkipSkills) {
+    # Rock20 itself, and any clone that ships a skill of its own, keeps its own copy.
+    if (-not $isRockSource) {
+        foreach ($skill in Get-ChildItem -Directory (Join-Path $Rock20 '.claude\skills')) {
+            if (Test-Tracked ".claude/skills/$($skill.Name)") { continue }
+            $links["skills\$($skill.Name)"] = $skill.FullName
+            $skillNames += $skill.Name
+            $rockSkillCount++
+        }
+    }
+    if (Test-Path -LiteralPath (Join-Path $Guardrails 'skills')) {
+        foreach ($skill in Get-ChildItem -Directory (Join-Path $Guardrails 'skills')) {
+            $links["skills\$($skill.Name)"] = $skill.FullName
+            $skillNames += $skill.Name
+            $kfsSkillCount++
+        }
+    }
+}
+
 # Everything this script writes. None of it may be tracked by the clone.
 $owned = @('CLAUDE.local.md', '.claude/settings.local.json')
 foreach ($name in $links.Keys) { $owned += '.claude/' + ($name -replace '\\', '/') }
@@ -381,24 +414,23 @@ if (-not $legacyClaudeJunction) {
 }
 $kfsSettings = Read-Json (Join-Path $Guardrails 'settings.json')
 
-$skillLinks = [ordered]@{}
-$rockSkillCount = 0
-$kfsSkillCount = 0
-if (-not $SkipSkills) {
-    $userSkills = Join-Path $HOME '.claude\skills'
-    $rockSkills = @(Get-ChildItem -Directory (Join-Path $Rock20 '.claude\skills'))
-    $kfsSkills  = @()
-    if (Test-Path -LiteralPath (Join-Path $Guardrails 'skills')) {
-        $kfsSkills = @(Get-ChildItem -Directory (Join-Path $Guardrails 'skills'))
+# Machine-wide junctions an earlier setup left, by this repository or RockPlugins. A skill there
+# loads alongside the clone's under the same name. Only junctions into a guardrails skills folder
+# or Rock20's skills are ours to remove; anything else is reported and left alone.
+$userSkills       = Join-Path $HOME '.claude\skills'
+$staleUserSkills  = @()
+$rock20SkillsPath = (Join-Path $Rock20 '.claude\skills') + '\'
+foreach ($name in $skillNames) {
+    $link = Join-Path $userSkills $name
+    if (-not (Test-Path -LiteralPath $link)) { continue }
+    $linkTarget = ''
+    if (Test-Junction $link) { $linkTarget = (Get-Item -LiteralPath $link -Force).Target -join '' }
+    $isOurs = ($linkTarget -match '\\\.?guardrails\\skills\\') -or $linkTarget.StartsWith($rock20SkillsPath, [StringComparison]::OrdinalIgnoreCase)
+    if ($isOurs) {
+        $staleUserSkills += $link
     }
-    $rockSkillCount = $rockSkills.Count
-    $kfsSkillCount  = $kfsSkills.Count
-    foreach ($source in ($rockSkills + $kfsSkills)) {
-        $link = Join-Path $userSkills $source.Name
-        if ((Test-Path -LiteralPath $link) -and -not (Test-Junction $link)) {
-            Fail "$link is a real folder, not a junction. Move it aside and re-run, or pass -SkipSkills."
-        }
-        $skillLinks[$link] = $source.FullName
+    else {
+        Write-Host "  warn  ~\.claude\skills\$name is not a setup junction and will load alongside the clone's" -ForegroundColor Yellow
     }
 }
 
@@ -421,6 +453,7 @@ if ($removeClaudeMd) {
 }
 
 New-Item -ItemType Directory -Path (Join-Path $claude 'rules') -Force | Out-Null
+if ($skillNames.Count) { New-Item -ItemType Directory -Path (Join-Path $claude 'skills') -Force | Out-Null }
 foreach ($name in $links.Keys) {
     Set-Junction (Join-Path $claude $name) $links[$name]
 }
@@ -484,17 +517,14 @@ foreach ($name in $links.Keys) {
     Add-GitExclude ('/.claude/' + ($name -replace '\\', '/'))
 }
 
-# --- Machine-wide skills ----------------------------------------------------
+# --- Skills -----------------------------------------------------------------
 
 if (-not $SkipSkills) {
-    Write-Host ''
-    Write-Host 'Wiring skills into ~\.claude\skills' -ForegroundColor Cyan
-
-    New-Item -ItemType Directory -Path $userSkills -Force | Out-Null
-    foreach ($link in $skillLinks.Keys) {
-        Set-Junction $link $skillLinks[$link]
+    Write-Host "  skills $rockSkillCount Rock, $kfsSkillCount KFS, linked into .claude\skills"
+    foreach ($link in $staleUserSkills) {
+        Remove-Junction $link
+        Write-Host "  note  removed machine-wide junction ~\.claude\skills\$(Split-Path $link -Leaf)"
     }
-    Write-Host "  $rockSkillCount Rock skills, $kfsSkillCount KFS skills"
 }
 
 # --- Done -------------------------------------------------------------------
